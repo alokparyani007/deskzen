@@ -12,6 +12,7 @@ export function ZenStage({
   onVoice,
   showVoice,
   debug,
+  footer,
   children,
 }: {
   center: ReactNode;
@@ -21,13 +22,18 @@ export function ZenStage({
   onVoice?: (value: boolean) => void;
   showVoice?: boolean;
   debug?: string | null;
+  /**
+   * Step actions. On a phone they stay under the camera instead of scrolling
+   * away with the posture guide. Omit it and the whole stage scrolls, as Live view does.
+   */
+  footer?: ReactNode;
   children: ReactNode;
 }) {
   const camera = useCamera();
   const control =
     'inline-flex h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full border border-white/15 bg-slate-900/70 px-2 text-xs font-semibold text-white backdrop-blur-md';
   return (
-    <div className="fixed inset-0 z-50 flex h-dvh flex-col overflow-hidden bg-stage text-white max-[599px]:overflow-y-auto">
+    <div className={`fixed inset-0 z-50 flex h-dvh flex-col overflow-hidden bg-stage text-white ${footer ? '' : 'max-[599px]:overflow-y-auto'}`}>
       <header className="flex h-16 shrink-0 items-center gap-3 px-4 max-[599px]:hidden">
         <Logo tone="onBrand" />
         <div className="flex min-w-0 flex-1 items-center justify-center">{center}</div>
@@ -85,7 +91,8 @@ export function ZenStage({
           </button>
         </div>
       </header>
-      {children}
+      {footer ? <div className="flex min-h-0 flex-1 flex-col overflow-hidden max-[599px]:overflow-y-auto">{children}</div> : children}
+      {footer}
       {debug ? <p className="shrink-0 truncate px-3 pt-1 font-mono text-[11px] text-white/70">{debug}</p> : null}
       <p className="shrink-0 pb-2 text-center text-xs text-white/55">DeskZen is a wellness tool, not a medical device.</p>
     </div>

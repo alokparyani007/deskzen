@@ -10,7 +10,7 @@ import {
 } from 'react';
 import { postureConfig } from '../../lib/posture/config';
 import { loadCameraDeviceId, saveCameraDeviceId } from './cameraDevice';
-import { hdConstraints, isHdResolution, vgaConstraints } from './constraints';
+import { hdConstraints, isHdResolution, looseUserConstraints, vgaConstraints } from './constraints';
 import { restartAfterMove, resumeIfPaused } from './resumeVideo';
 
 export type CameraStatus = 'idle' | 'requesting' | 'live' | 'paused' | 'denied' | 'unavailable';
@@ -239,9 +239,8 @@ export function useCamera(): CameraContextValue {
 
 async function openCamera(deviceId: string): Promise<MediaStream> {
   const attempts = [hdConstraints(deviceId), vgaConstraints(deviceId)];
-  if (deviceId) {
-    attempts.push(hdConstraints(''), vgaConstraints(''));
-  }
+  if (deviceId) attempts.push(hdConstraints(''), vgaConstraints(''));
+  attempts.push(looseUserConstraints());
   let last: unknown = new DOMException('The camera did not start.', 'NotFoundError');
   for (const constraints of attempts) {
     try {

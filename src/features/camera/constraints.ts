@@ -19,6 +19,11 @@ export function isHdResolution(width: number, height: number): boolean {
   return width >= HD.width && height >= HD.height;
 }
 
+/** Last resort for phones that reject a sized camera request. No resolution and no frame rate. */
+export function looseUserConstraints(): MediaStreamConstraints {
+  return { video: { facingMode: 'user' }, audio: false };
+}
+
 function constraints(size: CameraSize, deviceId: string): MediaStreamConstraints {
   const video: MediaTrackConstraints = {
     width: { ideal: size.width },
