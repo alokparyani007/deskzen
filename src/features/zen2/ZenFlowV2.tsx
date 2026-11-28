@@ -39,12 +39,15 @@ import {
   liveRules,
   measurePose,
   medianBaseline,
+  FIT_DEFAULT,
+  liveTip,
   openingCopy,
   READY_COPY,
   rulesRecord,
   snapshotProblem,
   snapshotRules,
   STEP_IN_COPY,
+  worstLiveRule,
   type PoseBaseline,
   type RuleResult,
 } from './poseRules';
@@ -56,7 +59,7 @@ import { DockButton, ZenDock } from './ZenDock';
 import { buildZenV2, pointsFromFrame, saveZenPrint, type ZenV2 } from './zenPrint';
 import { destinationAfterZen, openLiveView } from './afterZen';
 import { rememberZenMode } from './liveMode';
-import { phoneFrameStyle } from './phoneFrame';
+import { phoneCameraBox } from './phoneFrame';
 import { useNarrowPhone } from './useNarrowPhone';
 import { StepPill, ZenStage } from './ZenStage';
 import { zenConfig, type PoseMode } from './zenConfig';
@@ -99,10 +102,11 @@ export function ZenFlowV2() {
   const { activeProfileId, save: saveSitBaseline, saveStanding: saveStandBaseline } = useBaseline();
   const live = camera.status === 'live';
   const [step, setStep] = useState<Step>('snap');
-  const { landmarks, wallMs } = useLandmarks(camera.videoElement, live && step !== 'outline');
+  const { landmarks, wallMs, visionStatus } = useLandmarks(camera.videoElement, live && step !== 'outline');
   const snap = useSnapLoop(landmarks, mode, live && step === 'snap');
   const [voice, setVoiceState] = useState(() => window.localStorage.getItem(MUTE_KEY) !== '1');
   const [shot, setShot] = useState<Shot | null>(null);
+  const [snapNote, setSnapNote] = useState<string | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [saved, setSaved] = useState<ZenV2 | null>(null);
   const [count, setCount] = useState<number | null>(null);
@@ -177,9 +181,12 @@ export function ZenFlowV2() {
 
   const take = (forced: boolean) => {
     const video = camera.videoElement;
-    if (!video) return;
-    const capture = captureFrame(video);
-    if (!capture) return;
+    const capture = video ? captureFrame(video) : null;
+    if (!video || !capture) {
+      setSnapNote(video && video.videoWidth > 0 ? PICTURE_FAILED : PICTURE_NOT_READY);
+      return;
+    }
+    setSnapNote(null);
     const next: Shot = { capture, frame: null, outline: null, reason: 'ok', rules: [], forced, tracing: true };
     shotRef.current = next;
     setShot(next);
@@ -375,6 +382,10 @@ export function ZenFlowV2() {
 
   const ready = clock - opened.current >= zenConfig.forcePictureMs;
   const snapCopy = snap.away ? STEP_IN_COPY : snap.board.allGreen ? { ...READY_COPY, helper: `Taking your picture in ${count ?? zenConfig.countdownSec}…` } : (activeTip(snap.rules, snap.board.activeChip, true, mode) ?? openingCopy());
+  const snapHelper = narrow ? snapCopy.helper.replace('on the right', 'below') : snapCopy.helper;
+  const snapBlocked = snapNote ?? (visionStatus === 'error' ? CHECK_UNAVAILABLE : null);
+  const fitWorst = step === 'fit' && draft && landmarks ? worstLiveRule(liveRules(measurePose(landmarks), draft.baseline, mode)) : null;
+  const fitTitle = fitWorst ? liveTip(fitWorst, mode).title : FIT_DEFAULT.title;
   const problem = shot && !shot.tracing ? snapshotProblem(shot.rules, shot.reason, true) : null;
   const debug = debugOn
     ? formatZenDebug({
@@ -425,6 +436,7 @@ export function ZenFlowV2() {
   flow.current.primary = () => {
     if (step === 'snap' && (snap.board.allGreen || ready)) {
       forcedRef.current = !snap.board.allGreen;
+      setSnapNote(null);
       setCount(zenConfig.countdownSec);
     } else if (step === 'outline' && shot && !shot.tracing) {
       if (problem) { wipe(); setStep('snap'); } else keep();
@@ -440,6 +452,53 @@ export function ZenFlowV2() {
       onVoice={setVoice}
       showVoice
       debug={debug}
+      footer={
+        <>
+          {step === 'snap' ? (
+            <ZenDock tone={snap.board.allGreen ? 'ready' : 'coach'} title={snapCopy.title} helper={snapHelper} note={snapBlocked ?? (!snap.board.allGreen && ready ? "Some checks aren't green yet. Your outline may be less accurate." : null)} hold={snap.board.activeChip && !snap.board.allGreen ? chipHold(snap.board) : null}>
+              <DockButton onClick={close}>Back</DockButton>
+              <DockButton primary disabled={!snap.board.allGreen && !ready} onClick={() => { forcedRef.current = !snap.board.allGreen; setSnapNote(null); setCount(zenConfig.countdownSec); }}>
+                Take picture
+              </DockButton>
+            </ZenDock>
+          ) : null}
+          {step === 'outline' ? (
+            <ZenDock tone={shot?.tracing ? 'wait' : problem ? 'coach' : 'good'} title={shot?.tracing ? 'Tracing your outline…' : problem?.title ?? "That's your outline"} helper={shot?.tracing ? 'This stays on your device.' : problem?.helper ?? (mode === 'stand' ? 'This is how you stand at your best. Look right?' : 'This is how you sit at your best. Look right?')}>
+              <DockButton primary={Boolean(problem)} onClick={() => { wipe(); setStep('snap'); }}>Retake</DockButton>
+              {problem ? null : (
+                <DockButton primary disabled={!shot || shot.tracing || !shot.outline} onClick={keep}>Looks good</DockButton>
+              )}
+              {problem?.allowAnyway ? (
+                <button type="button" className="text-sm font-semibold text-white/80 underline max-[599px]:flex max-[599px]:h-12 max-[599px]:w-full max-[599px]:items-center max-[599px]:justify-center max-[599px]:rounded-full max-[599px]:border max-[599px]:border-white/40 max-[599px]:no-underline" onClick={keep}>
+                  Use it anyway
+                </button>
+              ) : null}
+            </ZenDock>
+          ) : null}
+          {step === 'fit' ? (
+            <ZenDock tone="ready" title={fitTitle} helper={FIT_DEFAULT.helper}>
+              <DockButton onClick={() => setStep('snap')}>Back</DockButton>
+              <DockButton primary onClick={() => void finishRef.current(fitShown)}>Lock my Zen</DockButton>
+            </ZenDock>
+          ) : null}
+          {step === 'done' ? (
+            <ZenDock
+              tone="good"
+              title="Your Zen is set"
+              helper="Live view will guide you back."
+              aside={
+                <p className="inline-flex items-center gap-2 text-sm text-white/75">
+                  <Shield className="size-4 shrink-0" aria-hidden="true" />
+                  Picture deleted. Only your outline is kept.
+                </p>
+              }
+            >
+              <DockButton onClick={() => { setSaved(null); setStep('snap'); }}>Retake</DockButton>
+              <DockButton primary onClick={() => openLiveView(navigate)}>Start Live view</DockButton>
+            </ZenDock>
+          ) : null}
+        </>
+      }
     >
       {step === 'done' && saved ? (
         <DoneStep outline={saved.outline} mode={saved.mode} video={saved.video} />
@@ -447,8 +506,8 @@ export function ZenFlowV2() {
         <div className={`grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] gap-[2%] px-[2%] max-[599px]:flex-none max-[599px]:gap-3 max-[599px]:px-3 ${step === 'snap' ? 'grid-cols-[minmax(0,68fr)_minmax(280px,30fr)] max-[599px]:grid-cols-1 max-[599px]:grid-rows-[auto_auto]' : 'grid-cols-1 max-[599px]:grid-rows-[auto]'}`}>
           <div
             ref={stage.ref}
-            className="relative h-full min-h-0 overflow-hidden rounded-2xl bg-black max-[599px]:h-auto max-[599px]:w-full"
-            style={phoneFrameStyle(narrow, landmarks?.videoWidth || camera.resolution?.width || draft?.video.width || shot?.capture.width || 0, landmarks?.videoHeight || camera.resolution?.height || draft?.video.height || shot?.capture.height || 0)}
+            className="relative h-full min-h-0 overflow-hidden rounded-2xl bg-black max-[599px]:h-auto max-[599px]:justify-self-center"
+            style={phoneCameraBox(narrow, landmarks?.videoWidth || camera.resolution?.width || draft?.video.width || shot?.capture.width || 0, landmarks?.videoHeight || camera.resolution?.height || draft?.video.height || shot?.capture.height || 0)}
           >
             {step === 'outline' && shot ? (
               <OutlineStep capture={shot.capture} outline={shot.outline} marks={shot.tracing ? null : outlineMarks(shot.frame, shot.outline)} badges={shot.tracing ? [] : snapBadges(shot, mode)} />
@@ -487,47 +546,14 @@ export function ZenFlowV2() {
           ) : null}
         </div>
       )}
-      {step === 'snap' ? (
-        <ZenDock tone={snap.board.allGreen ? 'ready' : 'coach'} title={snapCopy.title} helper={snapCopy.helper} note={!snap.board.allGreen && ready ? "Some checks aren't green yet. Your outline may be less accurate." : null} hold={snap.board.activeChip && !snap.board.allGreen ? chipHold(snap.board) : null}>
-          <DockButton onClick={close}>Back</DockButton>
-          <DockButton primary disabled={!snap.board.allGreen && !ready} onClick={() => { forcedRef.current = !snap.board.allGreen; setCount(zenConfig.countdownSec); }}>
-            Take picture
-          </DockButton>
-        </ZenDock>
-      ) : null}
-      {step === 'outline' ? (
-        <ZenDock tone={shot?.tracing ? 'wait' : problem ? 'coach' : 'good'} title={shot?.tracing ? 'Tracing your outline…' : problem?.title ?? "That's your outline"} helper={shot?.tracing ? 'This stays on your device.' : problem?.helper ?? (mode === 'stand' ? 'This is how you stand at your best. Look right?' : 'This is how you sit at your best. Look right?')}>
-          <DockButton primary={Boolean(problem)} onClick={() => { wipe(); setStep('snap'); }}>Retake</DockButton>
-          {problem ? null : (
-            <DockButton primary disabled={!shot || shot.tracing || !shot.outline} onClick={keep}>Looks good</DockButton>
-          )}
-          {problem?.allowAnyway ? (
-            <button type="button" className="text-sm font-semibold text-white/80 underline max-[599px]:flex max-[599px]:h-12 max-[599px]:w-full max-[599px]:items-center max-[599px]:justify-center max-[599px]:rounded-full max-[599px]:border max-[599px]:border-white/40 max-[599px]:no-underline" onClick={keep}>
-              Use it anyway
-            </button>
-          ) : null}
-        </ZenDock>
-      ) : null}
-      {step === 'done' ? (
-        <ZenDock
-          tone="good"
-          title="Your Zen is set"
-          helper="Live view will guide you back."
-          aside={
-            <p className="inline-flex items-center gap-2 text-sm text-white/75">
-              <Shield className="size-4 shrink-0" aria-hidden="true" />
-              Picture deleted. Only your outline is kept.
-            </p>
-          }
-        >
-          <DockButton onClick={() => { setSaved(null); setStep('snap'); }}>Retake</DockButton>
-          <DockButton primary onClick={() => openLiveView(navigate)}>Start Live view</DockButton>
-        </ZenDock>
-      ) : null}
       <CameraPausedBar live={live} video={camera.videoElement} lastLandmarkMs={wallMs} />
     </ZenStage>
   );
 }
+
+const PICTURE_NOT_READY = "I can't see a picture from the camera yet. Give it a second, then tap Take picture again.";
+const PICTURE_FAILED = "I couldn't take a picture just then. Tap Take picture again.";
+const CHECK_UNAVAILABLE = 'The posture check did not start. You can still tap Take picture. The camera stays on this device.';
 
 function FramingPill({ text }: { text: string }) {
   return <p className="absolute left-1/2 top-16 -translate-x-1/2 rounded-full bg-slate-900/75 px-3 py-1 text-sm text-white backdrop-blur-md">{text}</p>;
