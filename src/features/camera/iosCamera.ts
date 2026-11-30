@@ -42,6 +42,23 @@ export function isIosDevice(host: { userAgent: string; maxTouchPoints?: number; 
  * iOS will not paint a camera preview unless these are set before srcObject,
  * including the legacy webkit attribute. Muted inline video can play after the tap.
  */
+export interface PreviewEl extends InlineVideo {
+  paused: boolean;
+  videoWidth: number;
+  srcObject: unknown;
+  play: () => Promise<void>;
+}
+
+/**
+ * Put the live stream back on the element and start it.
+ * Does not pause first. Pausing outside the tap leaves iPhone on a black frame.
+ */
+export function presentPreview(video: PreviewEl, stream: object): Promise<void> {
+  armInlineVideo(video);
+  if (video.srcObject !== stream || video.paused || video.videoWidth === 0) video.srcObject = stream;
+  return video.play();
+}
+
 export function armInlineVideo(video: InlineVideo): void {
   video.muted = true;
   video.defaultMuted = true;
