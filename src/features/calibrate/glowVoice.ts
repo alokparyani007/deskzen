@@ -3,14 +3,18 @@ export function speakCaption(text: string, muted: boolean, rate = 0.92, onend?: 
     onend?.();
     return;
   }
-  window.speechSynthesis.cancel();
-  const line = new SpeechSynthesisUtterance(text);
-  line.lang = 'en-US';
-  line.rate = rate;
-  line.onend = () => onend?.();
-  const local = window.speechSynthesis.getVoices().find((voice) => voice.localService && voice.lang.toLowerCase().startsWith('en'));
-  if (local) line.voice = local;
-  window.speechSynthesis.speak(line);
+  try {
+    window.speechSynthesis.cancel();
+    const line = new SpeechSynthesisUtterance(text);
+    line.lang = 'en-US';
+    line.rate = rate;
+    line.onend = () => onend?.();
+    const local = window.speechSynthesis.getVoices().find((voice) => voice.localService && voice.lang.toLowerCase().startsWith('en'));
+    if (local) line.voice = local;
+    window.speechSynthesis.speak(line);
+  } catch {
+    onend?.();
+  }
 }
 
 export function stopSpeech(): void {

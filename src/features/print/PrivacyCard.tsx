@@ -1,4 +1,5 @@
 import { ZEN_SETUP_INTRO } from '../../lib/copy/setupTime';
+import { cameraBlockedMessage, detectCameraPlatform } from '../camera/iosCamera';
 import { printButton } from './printButton';
 
 export function PrivacyCard({
@@ -22,17 +23,19 @@ export function PrivacyCard({
 }) {
   const titleClass = tone === 'dark' ? 'text-white' : 'text-ink';
   const muted = tone === 'dark' ? 'text-white/70' : 'text-ink-muted';
-  const denied = status === 'denied' || status === 'unavailable';
+  const denied = status === 'denied' || status === 'unavailable' || status === 'paused';
+  const platform = typeof navigator === 'undefined' ? 'desktop' : detectCameraPlatform(navigator.userAgent, navigator.maxTouchPoints, navigator.platform);
+  const problem = cameraBlockedMessage(errorName, platform, status);
   return (
     <section className="mx-auto max-w-xl px-4 py-10">
       <h1 className={`text-2xl font-semibold ${titleClass}`}>{title}</h1>
       <p className={`mt-3 max-w-xl text-base ${muted}`}>{intro}</p>
-      {denied ? (
+      {problem ? (
         <p className={`mt-4 text-sm ${muted}`} role="status">
-          {cameraMessage(errorName)}
+          {problem}
         </p>
       ) : null}
-      <button type="button" className={`mt-6 ${printButton}`} onClick={onStart}>
+      <button type="button" className={`mt-6 ${tone === 'dark' ? 'rounded-full bg-brand px-5 py-3 text-sm font-semibold text-white hover:bg-callout' : printButton}`} onClick={onStart}>
         {denied ? 'Try again' : 'Turn on camera'}
       </button>
       <button type="button" className={`mt-3 block text-sm font-semibold ${muted}`} onClick={onLeave}>
@@ -42,12 +45,3 @@ export function PrivacyCard({
   );
 }
 
-function cameraMessage(errorName: string | null): string {
-  if (errorName === 'NotAllowedError' || errorName === 'PermissionDeniedError') {
-    return 'The camera permission is off. Allow it in the browser, then try again.';
-  }
-  if (errorName === 'NotReadableError' || errorName === 'AbortError' || errorName === 'TrackStartError') {
-    return 'The camera is already in use. Close the other DeskZen tab or app that has it, then try again.';
-  }
-  return 'The camera did not start. Check that it is connected and not in use, then try again.';
-}

@@ -148,12 +148,11 @@ export const CameraStage = forwardRef<HTMLDivElement, CameraStageProps>(function
       className={`relative overflow-hidden bg-ink ${frame === 'fill' ? 'absolute inset-0 h-full w-full max-w-none rounded-none' : frame === 'live' ? 'h-full min-h-0 w-full max-w-none rounded-3xl bg-stage shadow-[0_16px_40px_rgb(15_23_42/0.12)]' : frame === 'guide' ? 'mx-auto w-full rounded-2xl aspect-video' : `mx-auto w-full max-w-3xl rounded-2xl ${frame === 'compact' ? 'max-h-[30vh] sm:max-h-[36vh]' : 'max-h-[46vh] sm:max-h-[56vh] lg:max-h-[62vh]'}`}`}
       style={frame === 'guide' || frame === 'fill' || frame === 'live' ? undefined : { aspectRatio: `${width} / ${height}` }}
     >
-      <div ref={slotRef} className="absolute inset-0" />
-      <canvas
-        ref={canvasRef}
-        className="pointer-events-none absolute inset-0 h-full w-full -scale-x-100"
-        aria-hidden="true"
-      />
+      {/* Mirror the wrapper, not the video element. A transform on the video itself stays black on iPhone. */}
+      <div className="absolute inset-0 -scale-x-100">
+        <div ref={slotRef} className="absolute inset-0" />
+        <canvas ref={canvasRef} className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true" />
+      </div>
       {chrome === 'full' ? (
         <>
           <p
