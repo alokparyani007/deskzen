@@ -11,7 +11,7 @@ import {
 import { postureConfig } from '../../lib/posture/config';
 import { loadCameraDeviceId, saveCameraDeviceId } from './cameraDevice';
 import { cameraAttemptList, isHdResolution } from './constraints';
-import { armInlineVideo, isIosDevice, isParkedVideo, videoIsShowing } from './iosCamera';
+import { armInlineVideo, isIosDevice, isParkedVideo, presentPreview, videoIsShowing } from './iosCamera';
 import { restartAfterMove, resumeIfPaused } from './resumeVideo';
 
 export type CameraStatus = 'idle' | 'requesting' | 'live' | 'paused' | 'denied' | 'unavailable';
@@ -34,11 +34,15 @@ interface CameraContextValue {
   placeVideo: (slot: HTMLElement | null) => void;
   start: () => Promise<boolean>;
   resume: () => Promise<boolean>;
+  /** Reattach the live stream and play it. Call this inside the tap that shows step 1 again. */
+  wake: () => void;
   pause: () => void;
   lastError: () => string | null;
   resolution: CameraSize | null;
   /** True only while the preview is actually moving, not merely when the stream exists. */
   pictureLive: boolean;
+  /** play() failed after a return to the preview. Show Try again instead of a dark box. */
+  previewFailed: boolean;
   hd: boolean;
   deviceId: string;
   devices: CameraChoice[];
@@ -57,6 +61,7 @@ export function CameraProvider({ children }: { children: ReactNode }) {
   const [errorName, setErrorName] = useState<string | null>(null);
   const [resolution, setResolution] = useState<CameraSize | null>(null);
   const [pictureLive, setPictureLive] = useState(false);
+  const [previewFailed, setPreviewFailed] = useState(false);
   const [devices, setDevices] = useState<CameraChoice[]>([]);
   const [deviceId, setDeviceId] = useState('');
   const deviceRef = useRef('');
@@ -165,21 +170,35 @@ export function CameraProvider({ children }: { children: ReactNode }) {
   const attachVideo = useCallback((node: HTMLVideoElement | null) => {
     videoRef.current = node;
     setVideoElement(node);
-      if (node && streamRef.current) {
-      armInlineVideo(node);
-      node.srcObject = streamRef.current;
-      if (!isParkedVideo(node)) void node.play().catch(() => {});
+    if (node && streamRef.current && !isParkedVideo(node)) {
+      void presentPreview(node, streamRef.current).catch(() => setPreviewFailed(true));
     }
   }, []);
+
+  const wake = useCallback(() => {
+    const video = videoRef.current;
+    const stream = streamRef.current;
+    const alive = stream?.getTracks().some((track) => track.readyState === 'live') ?? false;
+    if (!video || !stream || !alive) {
+      void start();
+      return;
+    }
+    setPreviewFailed(false);
+    void presentPreview(video, stream).catch(() => setPreviewFailed(true));
+  }, [start]);
 
   const placeVideo = useCallback((slot: HTMLElement | null) => {
     const video = videoRef.current;
     const park = parkRef.current;
     if (!video || !park) return;
-    armInlineVideo(video);
+    const stream = streamRef.current;
+    if (slot && stream) {
+      armInlineVideo(video);
+      if (video.srcObject !== stream || video.paused || video.videoWidth === 0) video.srcObject = stream;
+    }
     (slot ?? park).appendChild(video);
     skipPauseRef.current = true;
-    // Only replay once the element is in a visible slot. The park stays empty of frames on iPhone.
+    // Replay only in a visible slot. Moving into the park must not pause a playing iPhone preview.
     if (slot) restartAfterMove(video, { keepPlaying: isIosDevice() });
     skipPauseRef.current = false;
   }, []);
@@ -205,7 +224,11 @@ export function CameraProvider({ children }: { children: ReactNode }) {
       setPictureLive(false);
       return;
     }
-    const tick = () => setPictureLive(videoIsShowing(videoRef.current));
+    const tick = () => {
+      const showing = videoIsShowing(videoRef.current);
+      setPictureLive(showing);
+      if (showing) setPreviewFailed(false);
+    };
     tick();
     const id = window.setInterval(tick, 300);
     return () => window.clearInterval(id);
@@ -216,9 +239,8 @@ export function CameraProvider({ children }: { children: ReactNode }) {
     const replay = () => {
       if (document.hidden || statusRef.current !== 'live') return;
       const video = videoRef.current;
-      if (!video?.srcObject) return;
-      armInlineVideo(video);
-      void video.play().catch(() => {});
+      if (!video?.srcObject || !streamRef.current) return;
+      void presentPreview(video, streamRef.current).catch(() => setPreviewFailed(true));
     };
     const onVisibility = () => {
       window.clearTimeout(timer);
@@ -251,17 +273,19 @@ export function CameraProvider({ children }: { children: ReactNode }) {
       placeVideo,
       start,
       resume,
+      wake,
       pause,
       lastError,
       resolution,
       pictureLive,
+      previewFailed,
       hd,
       deviceId,
       devices,
       refreshDevices,
       selectCamera,
     }),
-    [status, errorName, attachVideo, videoElement, placeVideo, start, resume, pause, lastError, resolution, pictureLive, hd, deviceId, devices, refreshDevices, selectCamera],
+    [status, errorName, attachVideo, videoElement, placeVideo, start, resume, wake, pause, lastError, resolution, pictureLive, previewFailed, hd, deviceId, devices, refreshDevices, selectCamera],
   );
 
   return (

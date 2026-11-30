@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Shield } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { markGuestSetupPrompt } from '../auth/guestPrompt';
@@ -64,6 +65,7 @@ import { phoneCameraBox } from './phoneFrame';
 import { useNarrowPhone } from './useNarrowPhone';
 import { StepPill, ZenStage } from './ZenStage';
 import { zenConfig, type PoseMode } from './zenConfig';
+import { zenMove } from './zenReturn';
 
 type Step = 'snap' | 'outline' | 'fit' | 'done';
 
@@ -118,6 +120,7 @@ export function ZenFlowV2() {
   const [previewStuck, setPreviewStuck] = useState(false);
   const opened = useRef(performance.now());
   const picturedAt = useRef<number | null>(null);
+  const sawPicture = useRef(false);
   const forcedRef = useRef(false);
   const shotRef = useRef<Shot | null>(null);
   const draftRef = useRef<Draft | null>(null);
@@ -172,13 +175,18 @@ export function ZenFlowV2() {
     if (picturedAt.current === null) picturedAt.current = performance.now();
   }, [camera.pictureLive, narrow]);
   useEffect(() => {
-    if (!live || camera.pictureLive) {
-      setPreviewStuck(false);
+    if (camera.pictureLive) sawPicture.current = true;
+  }, [camera.pictureLive]);
+  useEffect(() => {
+    if (!live || step !== 'snap' || camera.pictureLive || camera.previewFailed) {
+      if (camera.pictureLive || step !== 'snap') setPreviewStuck(false);
       return;
     }
-    const id = window.setTimeout(() => setPreviewStuck(true), 2_500);
+    // First open can take a moment. Coming back should not sit on a dark box.
+    const wait = sawPicture.current ? 400 : 2_500;
+    const id = window.setTimeout(() => setPreviewStuck(true), wait);
     return () => window.clearTimeout(id);
-  }, [camera.pictureLive, live]);
+  }, [camera.pictureLive, camera.previewFailed, live, step]);
 
   const wipe = () => {
     shotRef.current?.capture.dispose();
@@ -407,6 +415,7 @@ export function ZenFlowV2() {
     desktopWaitMs: zenConfig.forcePictureMs,
   });
   const snapCopy = snap.away ? STEP_IN_COPY : snap.board.allGreen ? { ...READY_COPY, helper: `Taking your picture in ${count ?? zenConfig.countdownSec}…` } : (activeTip(snap.rules, snap.board.activeChip, true, mode) ?? openingCopy());
+  const blockedPreview = step === 'snap' && (previewStuck || camera.previewFailed);
   const snapHelper = narrow ? snapCopy.helper.replace('on the right', 'below') : snapCopy.helper;
   const snapBlocked = snapNote ?? (visionStatus === 'error' ? CHECK_UNAVAILABLE : null);
   const fitWorst = step === 'fit' && draft && landmarks ? worstLiveRule(liveRules(measurePose(landmarks), draft.baseline, mode)) : null;
@@ -451,20 +460,29 @@ export function ZenFlowV2() {
     locking.current = false;
     wipe();
     setStep('fit');
+    camera.wake();
   };
-  flow.current.back = () => {
-    if (step === 'outline') { wipe(); setStep('snap'); return; }
-    if (step === 'fit') { setStep('snap'); return; }
-    if (step === 'done') { setSaved(null); setStep('snap'); return; }
-    close();
+  const returnToSnap = () => {
+    const move = zenMove(step, 'back');
+    if (move.pause || move.step === 'leave') {
+      close();
+      return;
+    }
+    wipe();
+    setSaved(null);
+    setCount(null);
+    // Commit the camera slot before play(), so iPhone starts it inside this tap.
+    flushSync(() => setStep('snap'));
+    if (move.wake) camera.wake();
   };
+  flow.current.back = returnToSnap;
   flow.current.primary = () => {
-    if (step === 'snap' && !previewStuck && (snap.board.allGreen || forcedReady)) {
+    if (step === 'snap' && count === null && !previewStuck && !camera.previewFailed && (snap.board.allGreen || forcedReady)) {
       forcedRef.current = !snap.board.allGreen;
       setSnapNote(null);
       setCount(zenConfig.countdownSec);
     } else if (step === 'outline' && shot && !shot.tracing) {
-      if (problem) { wipe(); setStep('snap'); } else keep();
+      if (problem) returnToSnap(); else keep();
     } else if (step === 'fit') void finishRef.current(fitShown);
     else if (step === 'done') openLiveView(navigate);
   };
@@ -480,12 +498,12 @@ export function ZenFlowV2() {
       footer={
         <>
           {step === 'snap' ? (
-            <ZenDock tone={snap.board.allGreen ? 'ready' : 'coach'} title={previewStuck ? 'Camera needs another try' : snapCopy.title} helper={previewStuck ? NO_PREVIEW_COPY : snapHelper} note={previewStuck ? null : snapBlocked ?? (!snap.board.allGreen && forcedReady ? forcePictureNote(narrow) : null)} hold={snap.board.activeChip && !snap.board.allGreen ? chipHold(snap.board) : null}>
-              <DockButton onClick={close}>Back</DockButton>
-              {previewStuck ? (
-                <DockButton primary onClick={() => void camera.start()}>Try again</DockButton>
+            <ZenDock tone={snap.board.allGreen ? 'ready' : 'coach'} title={blockedPreview ? 'Camera needs another try' : snapCopy.title} helper={blockedPreview ? NO_PREVIEW_COPY : snapHelper} note={blockedPreview ? null : snapBlocked ?? (!snap.board.allGreen && forcedReady ? forcePictureNote(narrow) : null)} hold={snap.board.activeChip && !snap.board.allGreen ? chipHold(snap.board) : null}>
+              <DockButton onClick={returnToSnap}>Back</DockButton>
+              {blockedPreview ? (
+                <DockButton primary onClick={() => { camera.wake(); }}>Try again</DockButton>
               ) : (
-              <DockButton primary disabled={!snap.board.allGreen && !forcedReady} onClick={() => { forcedRef.current = !snap.board.allGreen; setSnapNote(null); setCount(zenConfig.countdownSec); }}>
+              <DockButton primary disabled={!snap.board.allGreen && !forcedReady} onClick={() => { if (count !== null) return; forcedRef.current = !snap.board.allGreen; setSnapNote(null); setCount(zenConfig.countdownSec); }}>
                 Take picture
               </DockButton>
               )}
@@ -493,7 +511,7 @@ export function ZenFlowV2() {
           ) : null}
           {step === 'outline' ? (
             <ZenDock tone={shot?.tracing ? 'wait' : problem ? 'coach' : 'good'} title={shot?.tracing ? 'Tracing your outline…' : problem?.title ?? "That's your outline"} helper={shot?.tracing ? 'This stays on your device.' : problem?.helper ?? (mode === 'stand' ? 'This is how you stand at your best. Look right?' : 'This is how you sit at your best. Look right?')}>
-              <DockButton primary={Boolean(problem)} onClick={() => { wipe(); setStep('snap'); }}>Retake</DockButton>
+              <DockButton primary={Boolean(problem)} onClick={returnToSnap}>Retake</DockButton>
               {problem ? null : (
                 <DockButton primary disabled={!shot || shot.tracing || !shot.outline} onClick={keep}>Looks good</DockButton>
               )}
@@ -506,7 +524,7 @@ export function ZenFlowV2() {
           ) : null}
           {step === 'fit' ? (
             <ZenDock tone="ready" title={fitTitle} helper={FIT_DEFAULT.helper}>
-              <DockButton onClick={() => setStep('snap')}>Back</DockButton>
+              <DockButton onClick={returnToSnap}>Back</DockButton>
               <DockButton primary onClick={() => void finishRef.current(fitShown)}>Lock my Zen</DockButton>
             </ZenDock>
           ) : null}
@@ -522,7 +540,7 @@ export function ZenFlowV2() {
                 </p>
               }
             >
-              <DockButton onClick={() => { setSaved(null); setStep('snap'); }}>Retake</DockButton>
+              <DockButton onClick={returnToSnap}>Retake</DockButton>
               <DockButton primary onClick={() => openLiveView(navigate)}>Start Live view</DockButton>
             </ZenDock>
           ) : null}
@@ -538,11 +556,14 @@ export function ZenFlowV2() {
             className="relative h-full min-h-0 overflow-hidden rounded-2xl bg-black max-[599px]:h-auto max-[599px]:justify-self-center"
             style={phoneCameraBox(narrow, landmarks?.videoWidth || camera.resolution?.width || draft?.video.width || shot?.capture.width || 0, landmarks?.videoHeight || camera.resolution?.height || draft?.video.height || shot?.capture.height || 0)}
           >
+            {/* Stay mounted under step 2 so Back does not tear the iPhone preview down. */}
+            <CameraStage landmarks={landmarks} alignment={null} showGuides={false} showLandmarks={false} frame="fill" chrome="bare" />
             {step === 'outline' && shot ? (
-              <OutlineStep capture={shot.capture} outline={shot.outline} marks={shot.tracing ? null : outlineMarks(shot.frame, shot.outline)} badges={shot.tracing ? [] : snapBadges(shot, mode)} />
+              <div className="absolute inset-0 z-10 bg-black">
+                <OutlineStep capture={shot.capture} outline={shot.outline} marks={shot.tracing ? null : outlineMarks(shot.frame, shot.outline)} badges={shot.tracing ? [] : snapBadges(shot, mode)} />
+              </div>
             ) : (
               <>
-                <CameraStage landmarks={landmarks} alignment={null} showGuides={false} showLandmarks={false} frame="fill" chrome="bare" />
                 {step === 'snap' ? (
                   <SnapOverlay countdown={count} videoWidth={landmarks?.videoWidth || camera.resolution?.width || 1280} videoHeight={landmarks?.videoHeight || camera.resolution?.height || 720} viewWidth={stage.width} viewHeight={stage.height} dots={dotsFrom(landmarks)} />
                 ) : null}
@@ -562,10 +583,10 @@ export function ZenFlowV2() {
                   </div>
                 ) : null}
                 {step === 'snap' && snap.rules.some((rule) => rule.id === 'R13' && rule.pass === false) ? <FramingPill text={JUST_YOU} /> : null}
-                {step === 'snap' && previewStuck ? (
+                {blockedPreview ? (
                   <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-ink/92 px-5 text-center">
                     <p className="text-base font-semibold text-white">{NO_PREVIEW_COPY}</p>
-                    <button type="button" className="rounded-full bg-brand px-5 py-3 text-sm font-semibold text-white hover:bg-callout" onClick={() => void camera.start()}>
+                    <button type="button" className="rounded-full bg-brand px-5 py-3 text-sm font-semibold text-white hover:bg-callout" onClick={() => camera.wake()}>
                       Try again
                     </button>
                   </div>

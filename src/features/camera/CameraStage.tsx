@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useRef, type ReactNode } from 'react';
+import { forwardRef, useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { postureConfig } from '../../lib/posture/config';
 import type { GuideFill } from '../../lib/posture/glow';
 import type { Alignment, Baseline, Landmarks } from '../../lib/posture/types';
@@ -67,7 +67,7 @@ export const CameraStage = forwardRef<HTMLDivElement, CameraStageProps>(function
     drawState.current = { landmarks, alignment, baseline, showGuides, showGhost, showLandmarks, holdProgress, holdTicking, guideFill, holdMs };
   }, [landmarks, alignment, baseline, showGuides, showGhost, showLandmarks, holdProgress, holdTicking, guideFill, holdMs]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const slot = slotRef.current;
     if (!slot) return;
     placeVideo(slot);
