@@ -63,7 +63,7 @@ export function DockButton({
     <button
       type="button"
       disabled={disabled}
-      className={`inline-flex h-12 items-center justify-center rounded-full px-5 text-lg font-semibold max-[599px]:h-14 max-[599px]:w-full ${primary ? 'bg-print text-white disabled:opacity-40' : 'border border-white/40 text-white'}`}
+      className={`inline-flex h-12 items-center justify-center rounded-full px-5 text-lg font-semibold max-[599px]:h-14 max-[599px]:w-full ${primary ? 'bg-brand text-white hover:bg-callout disabled:opacity-40 disabled:hover:bg-brand' : 'border border-white/40 text-white'}`}
       onClick={onClick}
     >
       {children}

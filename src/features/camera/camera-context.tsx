@@ -10,7 +10,8 @@ import {
 } from 'react';
 import { postureConfig } from '../../lib/posture/config';
 import { loadCameraDeviceId, saveCameraDeviceId } from './cameraDevice';
-import { hdConstraints, isHdResolution, looseUserConstraints, vgaConstraints } from './constraints';
+import { cameraAttemptList, isHdResolution } from './constraints';
+import { armInlineVideo, isIosDevice, isParkedVideo, videoIsShowing } from './iosCamera';
 import { restartAfterMove, resumeIfPaused } from './resumeVideo';
 
 export type CameraStatus = 'idle' | 'requesting' | 'live' | 'paused' | 'denied' | 'unavailable';
@@ -36,6 +37,8 @@ interface CameraContextValue {
   pause: () => void;
   lastError: () => string | null;
   resolution: CameraSize | null;
+  /** True only while the preview is actually moving, not merely when the stream exists. */
+  pictureLive: boolean;
   hd: boolean;
   deviceId: string;
   devices: CameraChoice[];
@@ -53,6 +56,7 @@ export function CameraProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<CameraStatus>('idle');
   const [errorName, setErrorName] = useState<string | null>(null);
   const [resolution, setResolution] = useState<CameraSize | null>(null);
+  const [pictureLive, setPictureLive] = useState(false);
   const [devices, setDevices] = useState<CameraChoice[]>([]);
   const [deviceId, setDeviceId] = useState('');
   const deviceRef = useRef('');
@@ -98,22 +102,34 @@ export function CameraProvider({ children }: { children: ReactNode }) {
     deviceRef.current = picked;
     setDeviceId(picked);
     try {
-      const stream = await openCamera(picked);
+      const stream = await openCamera(picked, isIosDevice());
       streamRef.current = stream;
       const size = trackSize(stream);
       setResolution(size);
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        await videoRef.current.play();
+      const video = videoRef.current;
+      if (video) {
+        armInlineVideo(video);
+        video.srcObject = stream;
+        // Playing inside the hidden park leaves iPhone with a black preview. The visible slot plays it.
+        // A play() rejection is not a permission denial. getUserMedia already succeeded.
+        if (!isParkedVideo(video)) {
+          try {
+            await video.play();
+          } catch {
+            /* The visible slot retries. */
+          }
+        }
       }
       setStatus('live');
       void refreshDevices();
       return true;
     } catch (error) {
+      stopTracks();
       const name = error instanceof DOMException ? error.name : 'Error';
       errorRef.current = name;
       setErrorName(name);
       setResolution(null);
+      setPictureLive(false);
       const denied = name === 'NotAllowedError' || name === 'PermissionDeniedError';
       setStatus(denied ? 'denied' : 'unavailable');
       return false;
@@ -134,6 +150,7 @@ export function CameraProvider({ children }: { children: ReactNode }) {
     const alive = stream?.getTracks().some((track) => track.readyState === 'live') ?? false;
     if (!alive) return start();
     if (video) {
+      armInlineVideo(video);
       if (video.srcObject !== stream) video.srcObject = stream;
       try {
         await video.play();
@@ -148,9 +165,10 @@ export function CameraProvider({ children }: { children: ReactNode }) {
   const attachVideo = useCallback((node: HTMLVideoElement | null) => {
     videoRef.current = node;
     setVideoElement(node);
-    if (node && streamRef.current) {
+      if (node && streamRef.current) {
+      armInlineVideo(node);
       node.srcObject = streamRef.current;
-      void node.play();
+      if (!isParkedVideo(node)) void node.play().catch(() => {});
     }
   }, []);
 
@@ -158,9 +176,11 @@ export function CameraProvider({ children }: { children: ReactNode }) {
     const video = videoRef.current;
     const park = parkRef.current;
     if (!video || !park) return;
+    armInlineVideo(video);
     (slot ?? park).appendChild(video);
     skipPauseRef.current = true;
-    restartAfterMove(video);
+    // Only replay once the element is in a visible slot. The park stays empty of frames on iPhone.
+    if (slot) restartAfterMove(video, { keepPlaying: isIosDevice() });
     skipPauseRef.current = false;
   }, []);
 
@@ -181,18 +201,40 @@ export function CameraProvider({ children }: { children: ReactNode }) {
   }, [videoElement]);
 
   useEffect(() => {
+    if (status !== 'live') {
+      setPictureLive(false);
+      return;
+    }
+    const tick = () => setPictureLive(videoIsShowing(videoRef.current));
+    tick();
+    const id = window.setInterval(tick, 300);
+    return () => window.clearInterval(id);
+  }, [status]);
+
+  useEffect(() => {
     let timer = 0;
+    const replay = () => {
+      if (document.hidden || statusRef.current !== 'live') return;
+      const video = videoRef.current;
+      if (!video?.srcObject) return;
+      armInlineVideo(video);
+      void video.play().catch(() => {});
+    };
     const onVisibility = () => {
       window.clearTimeout(timer);
       if (document.hidden && statusRef.current === 'live') {
         timer = window.setTimeout(() => {
           if (document.hidden && statusRef.current === 'live') pause();
         }, postureConfig.hideCameraAfterMs);
+        return;
       }
+      replay();
     };
     document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('orientationchange', replay);
     return () => {
       document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('orientationchange', replay);
       window.clearTimeout(timer);
     };
   }, [pause]);
@@ -212,19 +254,20 @@ export function CameraProvider({ children }: { children: ReactNode }) {
       pause,
       lastError,
       resolution,
+      pictureLive,
       hd,
       deviceId,
       devices,
       refreshDevices,
       selectCamera,
     }),
-    [status, errorName, attachVideo, videoElement, placeVideo, start, resume, pause, lastError, resolution, hd, deviceId, devices, refreshDevices, selectCamera],
+    [status, errorName, attachVideo, videoElement, placeVideo, start, resume, pause, lastError, resolution, pictureLive, hd, deviceId, devices, refreshDevices, selectCamera],
   );
 
   return (
     <CameraContext.Provider value={value}>
-      <div ref={parkRef} className="pointer-events-none fixed left-0 top-0 -z-10 h-[480px] w-[640px] overflow-hidden opacity-0" aria-hidden="true">
-        <video ref={attachVideo} className="absolute inset-0 h-full w-full -scale-x-100 object-fill" playsInline muted autoPlay />
+      <div ref={parkRef} data-camera-park="" className="pointer-events-none fixed -left-px top-0 -z-10 h-px w-px overflow-hidden" aria-hidden="true">
+        <video ref={attachVideo} className="h-full w-full object-cover" playsInline muted autoPlay />
       </div>
       {children}
     </CameraContext.Provider>
@@ -237,10 +280,8 @@ export function useCamera(): CameraContextValue {
   return value;
 }
 
-async function openCamera(deviceId: string): Promise<MediaStream> {
-  const attempts = [hdConstraints(deviceId), vgaConstraints(deviceId)];
-  if (deviceId) attempts.push(hdConstraints(''), vgaConstraints(''));
-  attempts.push(looseUserConstraints());
+async function openCamera(deviceId: string, ios: boolean): Promise<MediaStream> {
+  const attempts = cameraAttemptList(deviceId, ios);
   let last: unknown = new DOMException('The camera did not start.', 'NotFoundError');
   for (const constraints of attempts) {
     try {

@@ -59,6 +59,7 @@ import { DockButton, ZenDock } from './ZenDock';
 import { buildZenV2, pointsFromFrame, saveZenPrint, type ZenV2 } from './zenPrint';
 import { destinationAfterZen, openLiveView } from './afterZen';
 import { rememberZenMode } from './liveMode';
+import { forcePictureNote, mayForcePicture, NO_PREVIEW_COPY } from '../camera/iosCamera';
 import { phoneCameraBox } from './phoneFrame';
 import { useNarrowPhone } from './useNarrowPhone';
 import { StepPill, ZenStage } from './ZenStage';
@@ -114,7 +115,9 @@ export function ZenFlowV2() {
   const [holdFraction, setHoldFraction] = useState(0);
   const [reduced, setReduced] = useState(false);
   const [clock, setClock] = useState(0);
+  const [previewStuck, setPreviewStuck] = useState(false);
   const opened = useRef(performance.now());
+  const picturedAt = useRef<number | null>(null);
   const forcedRef = useRef(false);
   const shotRef = useRef<Shot | null>(null);
   const draftRef = useRef<Draft | null>(null);
@@ -161,6 +164,21 @@ export function ZenFlowV2() {
   useEffect(() => {
     if (live && step === 'snap') opened.current = performance.now();
   }, [live, step]);
+  useEffect(() => {
+    if (!narrow || !camera.pictureLive) {
+      picturedAt.current = null;
+      return;
+    }
+    if (picturedAt.current === null) picturedAt.current = performance.now();
+  }, [camera.pictureLive, narrow]);
+  useEffect(() => {
+    if (!live || camera.pictureLive) {
+      setPreviewStuck(false);
+      return;
+    }
+    const id = window.setTimeout(() => setPreviewStuck(true), 2_500);
+    return () => window.clearTimeout(id);
+  }, [camera.pictureLive, live]);
 
   const wipe = () => {
     shotRef.current?.capture.dispose();
@@ -370,7 +388,7 @@ export function ZenFlowV2() {
     setParams(copy, { replace: true });
   };
 
-  if (!live && camera.status !== 'paused') {
+  if (!live) {
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-stage p-6">
         <div className="rounded-3xl border border-white/10 bg-[#0f261d] text-white shadow-2xl">
@@ -380,7 +398,14 @@ export function ZenFlowV2() {
     );
   }
 
-  const ready = clock - opened.current >= zenConfig.forcePictureMs;
+  const forcedReady = mayForcePicture({
+    narrow,
+    allGreen: false,
+    pictureLive: camera.pictureLive,
+    pictureForMs: picturedAt.current === null ? 0 : clock - picturedAt.current,
+    liveForMs: clock - opened.current,
+    desktopWaitMs: zenConfig.forcePictureMs,
+  });
   const snapCopy = snap.away ? STEP_IN_COPY : snap.board.allGreen ? { ...READY_COPY, helper: `Taking your picture in ${count ?? zenConfig.countdownSec}…` } : (activeTip(snap.rules, snap.board.activeChip, true, mode) ?? openingCopy());
   const snapHelper = narrow ? snapCopy.helper.replace('on the right', 'below') : snapCopy.helper;
   const snapBlocked = snapNote ?? (visionStatus === 'error' ? CHECK_UNAVAILABLE : null);
@@ -434,7 +459,7 @@ export function ZenFlowV2() {
     close();
   };
   flow.current.primary = () => {
-    if (step === 'snap' && (snap.board.allGreen || ready)) {
+    if (step === 'snap' && !previewStuck && (snap.board.allGreen || forcedReady)) {
       forcedRef.current = !snap.board.allGreen;
       setSnapNote(null);
       setCount(zenConfig.countdownSec);
@@ -455,11 +480,15 @@ export function ZenFlowV2() {
       footer={
         <>
           {step === 'snap' ? (
-            <ZenDock tone={snap.board.allGreen ? 'ready' : 'coach'} title={snapCopy.title} helper={snapHelper} note={snapBlocked ?? (!snap.board.allGreen && ready ? "Some checks aren't green yet. Your outline may be less accurate." : null)} hold={snap.board.activeChip && !snap.board.allGreen ? chipHold(snap.board) : null}>
+            <ZenDock tone={snap.board.allGreen ? 'ready' : 'coach'} title={previewStuck ? 'Camera needs another try' : snapCopy.title} helper={previewStuck ? NO_PREVIEW_COPY : snapHelper} note={previewStuck ? null : snapBlocked ?? (!snap.board.allGreen && forcedReady ? forcePictureNote(narrow) : null)} hold={snap.board.activeChip && !snap.board.allGreen ? chipHold(snap.board) : null}>
               <DockButton onClick={close}>Back</DockButton>
-              <DockButton primary disabled={!snap.board.allGreen && !ready} onClick={() => { forcedRef.current = !snap.board.allGreen; setSnapNote(null); setCount(zenConfig.countdownSec); }}>
+              {previewStuck ? (
+                <DockButton primary onClick={() => void camera.start()}>Try again</DockButton>
+              ) : (
+              <DockButton primary disabled={!snap.board.allGreen && !forcedReady} onClick={() => { forcedRef.current = !snap.board.allGreen; setSnapNote(null); setCount(zenConfig.countdownSec); }}>
                 Take picture
               </DockButton>
+              )}
             </ZenDock>
           ) : null}
           {step === 'outline' ? (
@@ -533,6 +562,14 @@ export function ZenFlowV2() {
                   </div>
                 ) : null}
                 {step === 'snap' && snap.rules.some((rule) => rule.id === 'R13' && rule.pass === false) ? <FramingPill text={JUST_YOU} /> : null}
+                {step === 'snap' && previewStuck ? (
+                  <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-ink/92 px-5 text-center">
+                    <p className="text-base font-semibold text-white">{NO_PREVIEW_COPY}</p>
+                    <button type="button" className="rounded-full bg-brand px-5 py-3 text-sm font-semibold text-white hover:bg-callout" onClick={() => void camera.start()}>
+                      Try again
+                    </button>
+                  </div>
+                ) : null}
               </>
             )}
           </div>

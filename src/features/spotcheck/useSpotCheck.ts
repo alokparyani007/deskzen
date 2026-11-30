@@ -244,7 +244,7 @@ export function useSpotCheck(input: SpotInput): SpotView {
         const problem = classifyCameraError(current.lastError());
         if (problem === 'busy' && scheduleRef.current) scheduleRef.current = noteCameraBusy(scheduleRef.current, Date.now());
         if (problem === 'denied') setDenied(true);
-        current.pause();
+        // start() already stopped the stream and recorded why. pause() would hide that as a black preview.
         endVision();
         return;
       }
@@ -257,7 +257,6 @@ export function useSpotCheck(input: SpotInput): SpotView {
       openedAt.current = Date.now();
       setSampling(true);
     } catch {
-      current.pause();
       endVision();
     }
   }
