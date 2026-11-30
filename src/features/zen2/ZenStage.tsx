@@ -56,6 +56,11 @@ export function ZenStage({
               Pause
             </button>
           ) : null}
+          {camera.status === 'paused' ? (
+            <button type="button" className="h-10 rounded-full border border-white/15 bg-slate-900/70 px-3 text-sm font-semibold backdrop-blur-md" onClick={() => void camera.resume()}>
+              Resume
+            </button>
+          ) : null}
           {onMinimize ? (
             <button type="button" className="flex size-10 items-center justify-center rounded-full border border-white/15 bg-slate-900/70 backdrop-blur-md" aria-label="Minimize" onClick={onMinimize}>
               <Minus className="size-5" aria-hidden="true" />
@@ -83,6 +88,11 @@ export function ZenStage({
             <button type="button" className={control} onClick={camera.pause}>
               <Pause className="size-4 shrink-0" aria-hidden="true" />
               Pause
+            </button>
+          ) : null}
+          {camera.status === 'paused' ? (
+            <button type="button" className={control} onClick={() => void camera.resume()}>
+              Resume
             </button>
           ) : null}
           <button type="button" className={control} aria-label="Close" onClick={onClose}>

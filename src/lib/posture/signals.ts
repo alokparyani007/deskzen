@@ -25,6 +25,15 @@ export function focalPxFromWidth(
   return videoWidth / 2 / Math.tan(halfFovRad);
 }
 
+/**
+ * The 60 degree field of view was tuned on the long side of a landscape webcam.
+ * A portrait phone reports that long side as the height. Landscape width is unchanged.
+ */
+export function focalSpanPx(width: number, height: number): number {
+  if (width > 0 && height > width) return height;
+  return width > 0 ? width : height;
+}
+
 export function irisDiameterPx(landmarks: Landmarks): number | undefined {
   const diameters = [landmarks.leftIrisDiameterPx, landmarks.rightIrisDiameterPx].filter(
     (value): value is number => typeof value === 'number' && value > 0,
@@ -52,7 +61,7 @@ export function interPupilPx(landmarks: Landmarks): number | undefined {
 export function screenDistanceIn(landmarks: Landmarks, focalPx?: number): number | undefined {
   const iris = irisDiameterPx(landmarks);
   if (!iris) return undefined;
-  const focal = focalPx ?? focalPxFromWidth(landmarks.videoWidth);
+  const focal = focalPx ?? focalPxFromWidth(focalSpanPx(landmarks.videoWidth, landmarks.videoHeight));
   const inches = distanceInches(iris, focal);
   return Number.isFinite(inches) ? inches : undefined;
 }
@@ -70,7 +79,7 @@ export interface FrameSignals {
 }
 
 export function frameSignals(landmarks: Landmarks, focalPx?: number): FrameSignals {
-  const focal = focalPx ?? focalPxFromWidth(landmarks.videoWidth);
+  const focal = focalPx ?? focalPxFromWidth(focalSpanPx(landmarks.videoWidth, landmarks.videoHeight));
   const ipd = interPupilPx(landmarks);
   const signals: FrameSignals = { focalPx: focal, ipdPx: ipd, screenDistanceIn: screenDistanceIn(landmarks, focal) };
 
