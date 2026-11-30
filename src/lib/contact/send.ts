@@ -34,6 +34,8 @@ function isRateLimited(error: { message?: string; code?: string; details?: strin
  */
 export async function sendContact(row: ContactRow): Promise<ContactSendResult> {
   if (import.meta.env.MODE === 'test') return 'sent';
+  const mock = (globalThis as { __deskzenContactMock?: (row: ContactRow) => ContactSendResult }).__deskzenContactMock;
+  if (mock) return mock(row);
   const url = import.meta.env.VITE_SUPABASE_URL?.trim() ?? '';
   const key = import.meta.env.VITE_SUPABASE_ANON_KEY?.trim() ?? '';
   if (!url || !key) return 'failed';

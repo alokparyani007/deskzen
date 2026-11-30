@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Mail } from 'lucide-react';
 import { planContact } from '../../lib/contact/message';
@@ -40,6 +40,17 @@ export function ContactSection({
   const [companyUrl, setCompanyUrl] = useState('');
   const [status, setStatus] = useState<Status>('idle');
   const [fieldError, setFieldError] = useState<'name' | 'email' | 'message' | null>(null);
+  const started = useRef(false);
+  const noteStart = () => {
+    if (started.current) return;
+    started.current = true;
+    const host = globalThis as { gtag?: (command: string, name: string) => void };
+    try {
+      host.gtag?.('event', 'form_start');
+    } catch {
+      // Analytics is optional.
+    }
+  };
   const Title = heading;
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -113,6 +124,7 @@ export function ContactSection({
                 required
                 maxLength={80}
                 value={name}
+                onFocus={noteStart}
                 onChange={(event) => setName(event.target.value)}
                 className={fieldClass}
               />
@@ -129,6 +141,7 @@ export function ContactSection({
                 required
                 maxLength={200}
                 value={email}
+                onFocus={noteStart}
                 onChange={(event) => setEmail(event.target.value)}
                 className={fieldClass}
               />
@@ -144,6 +157,7 @@ export function ContactSection({
                 rows={5}
                 maxLength={4000}
                 value={message}
+                onFocus={noteStart}
                 onChange={(event) => setMessage(event.target.value)}
                 className={fieldClass}
               />

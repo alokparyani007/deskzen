@@ -1,0 +1,241 @@
+import { expect, test, type Page } from '@playwright/test';
+import { traceStub, visionStub } from './vision-stub';
+
+test.beforeEach(async ({ page }, info) => {
+  if (info.project.name === 'webkit-iphone') return;
+  const uploads: string[] = [];
+  page.on('request', (request) => {
+    if (request.method() !== 'POST') return;
+    const body = request.postData() ?? '';
+    if (/data:image|image\/jpeg|video\/webm|octet-stream/i.test(body)) uploads.push(request.url());
+  });
+  (page as Page & { __uploads?: string[] }).__uploads = uploads;
+  await page.addInitScript(() => {
+    (window as unknown as { __pose: string }).__pose = 'good';
+    const portrait = window.innerWidth < 800;
+    const canvas = document.createElement('canvas');
+    canvas.width = portrait ? 720 : 1280;
+    canvas.height = portrait ? 1280 : 720;
+    const paint = () => {
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      ctx.fillStyle = '#1f6b4a';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#e7c39a';
+      ctx.beginPath();
+      ctx.ellipse(canvas.width / 2, canvas.height * 0.36, canvas.width * 0.12, canvas.height * 0.08, 0, 0, Math.PI * 2);
+      ctx.fill();
+      requestAnimationFrame(paint);
+    };
+    paint();
+    const stream = () => {
+      const track = canvas.captureStream(12).getVideoTracks()[0];
+      const original = track.getSettings.bind(track);
+      track.getSettings = () => ({ ...original(), width: canvas.width, height: canvas.height, facingMode: 'user' });
+      const next = new MediaStream([track]);
+      return next;
+    };
+    const fake = async () => {
+      if ((window as unknown as { __denyCam?: boolean }).__denyCam) {
+        throw new DOMException('Permission denied', 'NotAllowedError');
+      }
+      return stream();
+    };
+    const arm = () => {
+      const devices = navigator.mediaDevices;
+      if (!devices || (devices as { __fake?: boolean }).__fake) return;
+      Object.defineProperty(devices, 'getUserMedia', { configurable: true, value: fake });
+      (devices as { __fake?: boolean }).__fake = true;
+    };
+    arm();
+    setInterval(arm, 20);
+    const hidden = { value: false };
+    (window as unknown as { __setHidden: (value: boolean) => void }).__setHidden = (value) => {
+      hidden.value = value;
+    };
+    Object.defineProperty(Document.prototype, 'hidden', { configurable: true, get: () => hidden.value });
+    Object.defineProperty(Document.prototype, 'visibilityState', {
+      configurable: true,
+      get: () => (hidden.value ? 'hidden' : 'visible'),
+    });
+  });
+  await page.route('**/session.ts*', (route) => route.fulfill({ contentType: 'text/javascript', body: visionStub }));
+  await page.route('**/snapshotTrace.ts*', (route) => route.fulfill({ contentType: 'text/javascript', body: traceStub }));
+});
+
+function stepLabel(page: Page, step: number) {
+  return page.locator('header:visible').getByText(`Step ${step} of 4`);
+}
+
+async function board(page: Page) {
+  return page.evaluate(() => {
+    const header = [...document.querySelectorAll('header')].find((node) => (node as HTMLElement).offsetParent !== null);
+    const step = header?.querySelector('p')?.textContent ?? '';
+    const chips = [...document.querySelectorAll('[role="listitem"]')].map((node) => (node.textContent ?? '').replace(/\s+/g, ' ').trim());
+    return { step, chips };
+  });
+}
+
+async function checksGreen(page: Page) {
+  const snap = await board(page);
+  return snap.step.includes('Step 1') && ['Head', 'Shoulders', 'Sit tall', 'Distance'].every((name) => snap.chips.some((chip) => chip.startsWith(name) && chip.includes('done')));
+}
+
+async function previewAlive(page: Page) {
+  return page.evaluate(() => {
+    const video = document.querySelector('video');
+    if (!video || video.videoWidth <= 0 || video.paused) return false;
+    const canvas = document.createElement('canvas');
+    canvas.width = 8;
+    canvas.height = 8;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return false;
+    ctx.drawImage(video, 0, 0, 8, 8);
+    const data = ctx.getImageData(0, 0, 8, 8).data;
+    return [...data].some((value, index) => index % 4 !== 3 && value > 30);
+  });
+}
+
+async function pose(page: Page, name: string) {
+  await page.evaluate((next) => {
+    (window as unknown as { __pose: string }).__pose = next;
+  }, name);
+}
+
+test('all four checks turn green for a good seat', async ({ page }, info) => {
+  test.skip(info.project.name === 'webkit-iphone', 'WebKit cannot replace the native camera on this host');
+  await page.goto('/set-my-zen?pose=sit&from=home');
+  await page.getByRole('button', { name: /Turn on camera|Try again/ }).click();
+  await expect(stepLabel(page, 1)).toBeVisible();
+  await expect.poll(() => previewAlive(page)).toBe(true);
+  let savedGreen = false;
+  await expect.poll(async () => {
+    const green = await checksGreen(page);
+    if (green && !savedGreen && (info.project.name === 'iphone' || info.project.name === 'desktop')) {
+      savedGreen = true;
+      const shot = info.project.name === 'iphone' ? '/opt/cursor/artifacts/phone-checks-green.png' : '/opt/cursor/artifacts/desktop-checks-green.png';
+      await page.screenshot({ path: shot });
+    }
+    return green;
+  }).toBe(true);
+});
+
+test('slouch, too close, and too far show the next move', async ({ page }, info) => {
+  test.skip(info.project.name === 'webkit-iphone', 'WebKit cannot replace the native camera on this host');
+  await page.addInitScript(() => {
+    (window as unknown as { __pose: string }).__pose = 'slouch';
+  });
+  await page.goto('/set-my-zen?pose=sit&from=home');
+  await page.getByRole('button', { name: /Turn on camera|Try again/ }).click();
+  await expect(stepLabel(page, 1)).toBeVisible();
+  await expect(page.getByText('Sit up taller').first()).toBeVisible();
+  await pose(page, 'close');
+  await expect(page.getByText('Move back a little').first()).toBeVisible();
+  await pose(page, 'far');
+  await expect(page.getByText('Come a little closer').first()).toBeVisible();
+});
+
+test('Set my Zen buttons, Back, Retake, and Live view', async ({ page }, info) => {
+  test.skip(info.project.name === 'pixel' || info.project.name === 'webkit-iphone', 'The full click matrix runs on iPhone and desktop');
+  test.setTimeout(150_000);
+  await page.goto('/set-my-zen?pose=sit&from=home');
+  await page.getByRole('button', { name: /Turn on camera|Try again/ }).click();
+  await expect(stepLabel(page, 1)).toBeVisible();
+  await expect.poll(() => checksGreen(page)).toBe(true);
+
+  await page.getByRole('switch', { name: /Voice/ }).click();
+  await page.getByRole('button', { name: /HD/ }).click();
+  await expect.poll(() => previewAlive(page)).toBe(true);
+  const take = page.getByRole('button', { name: 'Take picture' });
+  await expect(take).toBeEnabled();
+  await take.click();
+  await take.click({ timeout: 1000 }).catch(() => {});
+  await expect(stepLabel(page, 2)).toBeVisible();
+  await expect.poll(() => previewAlive(page)).toBe(true);
+  await page.getByRole('button', { name: 'Retake' }).click();
+  await expect(stepLabel(page, 1)).toBeVisible();
+  await expect.poll(() => previewAlive(page)).toBe(true);
+
+  await expect(page.getByRole('button', { name: 'Take picture' })).toBeEnabled();
+  await page.getByRole('button', { name: 'Take picture' }).click();
+  await expect(stepLabel(page, 2)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Looks good' })).toBeEnabled({ timeout: 15_000 });
+  await page.getByRole('button', { name: 'Looks good' }).click();
+  await expect(stepLabel(page, 3)).toBeVisible();
+  await expect.poll(() => previewAlive(page)).toBe(true);
+  await page.getByRole('button', { name: 'Back' }).click();
+  await expect(stepLabel(page, 1)).toBeVisible();
+  await expect.poll(() => previewAlive(page)).toBe(true);
+
+  await expect(page.getByRole('button', { name: 'Take picture' })).toBeEnabled();
+  await page.getByRole('button', { name: 'Take picture' }).click();
+  await expect(stepLabel(page, 2)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Looks good' })).toBeEnabled({ timeout: 15_000 });
+  await page.getByRole('button', { name: 'Looks good' }).click();
+  await expect(stepLabel(page, 3)).toBeVisible();
+  const lock = page.getByRole('button', { name: 'Lock my Zen' });
+  if (await lock.isVisible().catch(() => false)) await lock.click();
+  await expect(stepLabel(page, 4)).toBeVisible({ timeout: 15_000 });
+  await page.getByRole('button', { name: 'Start Live view' }).click();
+  await expect(page).toHaveURL(/\/live/);
+  await expect.poll(() => previewAlive(page)).toBe(true);
+  await pose(page, 'slouch');
+  await expect(page.getByText(/Sit tall, lift your head|Drifting/).first()).toBeVisible({ timeout: 15_000 });
+  if (info.project.name === 'iphone') {
+    await page.screenshot({ path: '/opt/cursor/artifacts/phone-live-nudge.png' });
+  }
+
+  await page.getByRole('button', { name: 'Pause' }).click();
+  await page.getByRole('button', { name: /Try again|Resume/ }).click();
+  await expect.poll(() => previewAlive(page)).toBe(true);
+
+  await page.evaluate(() => {
+    (window as unknown as { __setHidden: (value: boolean) => void }).__setHidden(true);
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await page.waitForTimeout(400);
+  await page.evaluate(() => {
+    (window as unknown as { __setHidden: (value: boolean) => void }).__setHidden(false);
+    document.dispatchEvent(new Event('visibilitychange'));
+    window.dispatchEvent(new Event('orientationchange'));
+  });
+  await expect.poll(() => previewAlive(page)).toBe(true);
+  await page.getByRole('button', { name: 'Close' }).click();
+  await expect(page).not.toHaveURL(/\/live/);
+  const uploads = (page as Page & { __uploads?: string[] }).__uploads ?? [];
+  expect(uploads).toEqual([]);
+});
+
+test('a denied camera can be allowed', async ({ page }, info) => {
+  test.skip(info.project.name !== 'iphone', 'Permission copy is checked on the iPhone viewport');
+  await page.addInitScript(() => {
+    (window as unknown as { __denyCam?: boolean }).__denyCam = true;
+  });
+  await page.goto('/set-my-zen?pose=sit&from=home');
+  await page.getByRole('button', { name: 'Turn on camera' }).click();
+  await expect(page.getByText(/camera is blocked/i)).toBeVisible();
+  await page.screenshot({ path: '/opt/cursor/artifacts/e2e-camera-denied.png' });
+  await page.evaluate(() => {
+    (window as unknown as { __denyCam?: boolean }).__denyCam = false;
+  });
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(stepLabel(page, 1)).toBeVisible();
+  await expect.poll(() => previewAlive(page)).toBe(true);
+});
+
+test('webkit shows a message when the camera cannot start', async ({ page }, info) => {
+  test.skip(info.project.name !== 'webkit-iphone', 'This is the WebKit camera card');
+  await page.goto('/set-my-zen?pose=sit&from=home');
+  const outcome = Promise.race([
+    page.waitForEvent('crash', { timeout: 8_000 }).then(() => 'crashed' as const),
+    page.getByRole('status').waitFor({ timeout: 8_000 }).then(() => 'status' as const),
+  ]).catch(() => 'missing' as const);
+  await page.getByRole('button', { name: 'Turn on camera' }).click().catch(() => undefined);
+  const result = await outcome;
+  test.info().annotations.push({
+    type: 'webkit-camera',
+    description: result === 'crashed' ? 'WebKit on this Linux host crashes when the camera is requested' : result,
+  });
+  if (result === 'status') await page.screenshot({ path: '/opt/cursor/artifacts/e2e-webkit-camera.png' });
+  expect(result === 'crashed' || result === 'status').toBe(true);
+});

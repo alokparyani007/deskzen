@@ -116,6 +116,34 @@ function normY(point: Landmark | undefined, size: number): number | null {
   return Number.isFinite(value) ? value : null;
 }
 
+/** Portrait phone frames are taller than wide. Laptop webcams are not. */
+export function isPortraitFrame(width: number, height: number): boolean {
+  return width > 0 && height > width;
+}
+
+/**
+ * Neck ratio divides a height fraction by a width fraction, so the same pose
+ * shrinks by (width/height)^2 on a portrait phone. Scale those frames back up.
+ * Landscape values stay exactly as they were.
+ */
+export function correctNeckRatio(raw: number | null, width: number, height: number): number | null {
+  if (raw === null || !isPortraitFrame(width, height)) return raw;
+  const tall = height / width;
+  return raw * tall * tall;
+}
+
+/** Face width as a share of the long side, so a narrow portrait frame is not read as too close. */
+export function correctFaceShare(share: number | null, width: number, height: number): number | null {
+  if (share === null || !isPortraitFrame(width, height)) return share;
+  return share * (width / height);
+}
+
+/** Extra shoulder margin is a fraction of shoulder width, which is huge on a narrow frame. */
+export function correctCapMargin(margin: number, width: number, height: number): number {
+  if (!isPortraitFrame(width, height)) return margin;
+  return margin * (width / height);
+}
+
 function faceWidthPx(frame: Landmarks): number | null {
   const width = frame.videoWidth;
   if (width <= 0) return null;
@@ -146,7 +174,8 @@ export function measurePose(frame: Landmarks): PoseMeasures {
   const noseX = norm(nose, width);
   const noseY = normY(nose, height);
   const noseOffset = noseX !== null && shoulderMidX !== null && shoulderWidth !== null && shoulderWidth > 0 ? Math.abs(noseX - shoulderMidX) / shoulderWidth : null;
-  const neckRatio = noseY !== null && shoulderMidY !== null && shoulderWidth !== null && shoulderWidth > 0 ? (shoulderMidY - noseY) / shoulderWidth : null;
+  const neckRaw = noseY !== null && shoulderMidY !== null && shoulderWidth !== null && shoulderWidth > 0 ? (shoulderMidY - noseY) / shoulderWidth : null;
+  const neckRatio = correctNeckRatio(neckRaw, width, height);
   const inFrame = (point: Landmark | undefined) => {
     if (!point || width <= 0 || height <= 0) return false;
     const x = point.x / width;
@@ -154,7 +183,7 @@ export function measurePose(frame: Landmarks): PoseMeasures {
     return x >= zenConfig.shoulderFrame.minX && x <= zenConfig.shoulderFrame.maxX && y <= zenConfig.shoulderFrame.maxY;
   };
   const shouldersVisible = Boolean(left && right && vis(left) >= zenConfig.shoulderVis && vis(right) >= zenConfig.shoulderVis && inFrame(left) && inFrame(right));
-  const capReach = zenConfig.shoulderCapMargin * swPx;
+  const capReach = correctCapMargin(zenConfig.shoulderCapMargin, width, height) * swPx;
   const shoulderCapsInFrame = shouldersVisible && left && right && swPx > 1
     ? Math.min(left.x, right.x) - capReach >= width * zenConfig.edgeTouch && Math.max(left.x, right.x) + capReach <= width * (1 - zenConfig.edgeTouch)
     : null;
@@ -171,7 +200,7 @@ export function measurePose(frame: Landmarks): PoseMeasures {
     noseOffset: num(noseOffset),
     neckRatio: num(neckRatio),
     faceShoulderRatio: facePx !== null && swPx > 1 ? num(facePx / swPx) : null,
-    faceWidthShare: num(faceWidth),
+    faceWidthShare: correctFaceShare(num(faceWidth), width, height),
     distanceIn: num(screenDistanceIn(frame) ?? null),
     faceCount: frame.faceCount,
     faceAmbiguous: Boolean(frame.faceAmbiguous),
@@ -337,7 +366,14 @@ export function tipFor(result: RuleResult, mirrored: boolean, mode: PoseMode = '
   if (result.id === 'R8') return { title: 'Drop and level your shoulders', helper: 'Let them sink away from your ears.' };
   if (result.id === 'L-tilt') return { title: 'Level your shoulders', helper: 'Let both sink away from your ears.' };
   if (result.id === 'R9' || result.id === 'L-offset') return { title: result.id === 'R9' ? 'Center your body' : 'Center your head over your shoulders', helper: result.id === 'R9' ? 'Head right over your shoulders.' : 'Shift a little left/right.' };
-  if (result.id === 'R10' || result.id === 'R11' || result.id === 'L-neck' || result.id === 'L-drop') return { title: tall, helper: 'Lift your chest a little, chin level.' };
+  if (result.id === 'R10' || result.id === 'L-neck' || result.id === 'L-drop') {
+    return { title: mode === 'stand' ? 'Stand tall' : 'Sit up taller', helper: 'Lift your chest a little, chin level.' };
+  }
+  if (result.id === 'R11') {
+    if (result.issue === 'close') return { title: mode === 'stand' ? 'Stand tall' : 'Sit up taller', helper: 'Lift your chest a little, chin level.' };
+    if (result.issue === 'far') return { title: 'Come a little closer', helper: "About an arm's length from the screen." };
+    return { title: tall, helper: 'Lift your chest a little, chin level.' };
+  }
   if (result.id === 'L-face') {
     return { title: mode === 'stand' ? 'Stand back into your outline' : 'Sit back into your outline', helper: 'Chin level, shoulders down.' };
   }
