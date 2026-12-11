@@ -8,6 +8,7 @@ export function ZenDock({
   note,
   hold,
   aside,
+  progress,
   children,
 }: {
   tone: 'coach' | 'ready' | 'good' | 'wait';
@@ -16,23 +17,43 @@ export function ZenDock({
   note?: string | null;
   hold?: number | null;
   aside?: ReactNode;
+  /** 0 to 100 while the on-device model is loading. */
+  progress?: number | null;
   children?: ReactNode;
 }) {
   const Icon = tone === 'good' ? Check : tone === 'ready' ? Camera : tone === 'wait' ? LoaderCircle : UserRound;
-  const badge = tone === 'good' || tone === 'ready' ? 'bg-print' : 'bg-glow text-ink';
+  const badge = tone === 'coach' ? 'bg-glow text-ink' : 'bg-print';
   return (
-    <div className="mx-[2%] mb-3 flex shrink-0 items-center gap-4 rounded-2xl border border-white/10 bg-dock px-4 py-3 text-white backdrop-blur-md max-[599px]:mx-3 max-[599px]:mb-4 max-[599px]:flex-col max-[599px]:items-stretch max-[599px]:gap-3 max-[599px]:py-4">
+    <div className="mx-[2%] mb-3 flex shrink-0 items-center gap-4 rounded-2xl border border-white/10 bg-dock px-4 py-3 text-white backdrop-blur-md max-[599px]:mx-3 max-[599px]:mb-2 max-[599px]:flex-col max-[599px]:items-stretch max-[599px]:gap-2 max-[599px]:py-2">
       <span className={`relative flex size-12 shrink-0 items-center justify-center rounded-full max-[599px]:hidden ${badge}`} aria-hidden="true">
         <Icon className={`size-6 ${tone === 'wait' ? 'animate-spin' : ''} ${tone === 'coach' ? 'text-ink' : 'text-white'}`} />
         {typeof hold === 'number' ? <HoldRing fraction={hold} /> : null}
       </span>
       <div className={`min-w-0 ${aside ? '' : 'flex-1'} max-[599px]:w-full`} aria-live="polite">
-        <p className="text-2xl font-semibold leading-tight">{title}</p>
-        <p className="mt-0.5 text-base text-white/80">{helper}</p>
-        {note ? <p className="mt-1 text-sm text-white/70">{note}</p> : null}
+        <p className="text-2xl font-semibold leading-tight max-[599px]:text-xl">{title}</p>
+        <p className="mt-0.5 text-base text-white/80 max-[599px]:text-sm">{helper}</p>
+        {typeof progress === 'number' ? <WarmBar percent={progress} label={note ?? title} /> : note ? <p className="mt-1 text-sm text-white/70">{note}</p> : null}
       </div>
       {aside ? <div className="flex min-w-0 flex-1 items-center justify-center px-3 max-[599px]:w-full max-[599px]:flex-none max-[599px]:justify-start max-[599px]:px-0">{aside}</div> : null}
       <div className="flex shrink-0 items-center gap-2 max-[599px]:w-full max-[599px]:flex-col max-[599px]:items-stretch max-[599px]:gap-2">{children}</div>
+    </div>
+  );
+}
+
+function WarmBar({ percent, label }: { percent: number; label: string }) {
+  const value = Math.max(0, Math.min(100, Math.round(percent)));
+  return (
+    <div className="mt-2">
+      <div
+        className="h-1.5 overflow-hidden rounded-full bg-white/15"
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={value}
+        aria-label={label}
+      >
+        <div className="h-full rounded-full bg-print" style={{ width: `${value}%` }} />
+      </div>
     </div>
   );
 }
@@ -63,7 +84,7 @@ export function DockButton({
     <button
       type="button"
       disabled={disabled}
-      className={`inline-flex h-12 items-center justify-center rounded-full px-5 text-lg font-semibold max-[599px]:h-14 max-[599px]:w-full ${primary ? 'bg-brand text-white hover:bg-callout disabled:opacity-40 disabled:hover:bg-brand' : 'border border-white/40 text-white'}`}
+      className={`inline-flex h-12 items-center justify-center rounded-full px-5 text-lg font-semibold max-[599px]:h-12 max-[599px]:w-full ${primary ? 'bg-brand text-white hover:bg-callout disabled:opacity-40 disabled:hover:bg-brand' : 'border border-white/40 text-white'}`}
       onClick={onClick}
     >
       {children}

@@ -23,3 +23,45 @@ export function phoneCameraBox(narrow: boolean, width: number, height: number): 
   const h = height > 0 ? height : 3;
   return { aspectRatio: frame.aspectRatio, width: `min(100%, calc(46dvh * ${w} / ${h}))` };
 }
+
+/**
+ * Fixed chrome on the phone Set my Zen snap step, in CSS pixels.
+ * Header, disclaimer, dock, the four check chips, and the sit or stand switch.
+ * The camera uses whatever height is left, so nothing has to scroll.
+ */
+export const phoneSnapChrome = {
+  header: 112,
+  disclaimer: 24,
+  dock: 200,
+  chips: 40,
+  mode: 40,
+  cameraMin: 96,
+} as const;
+
+export function phoneSnapCameraMax(viewportHeight: number): number {
+  const fixed = phoneSnapChrome.header + phoneSnapChrome.disclaimer + phoneSnapChrome.dock + phoneSnapChrome.chips + phoneSnapChrome.mode;
+  return Math.max(phoneSnapChrome.cameraMin, viewportHeight - fixed);
+}
+
+/** True when a phone viewport can show the preview, four chips, and Take picture together. */
+export function phoneSnapFits(viewportHeight: number): boolean {
+  const fixed = phoneSnapChrome.header + phoneSnapChrome.disclaimer + phoneSnapChrome.dock + phoneSnapChrome.chips + phoneSnapChrome.mode;
+  return viewportHeight - fixed >= phoneSnapChrome.cameraMin;
+}
+
+/** Snap-step camera. Height is capped so the chips stay in the first screen. */
+export function phoneSnapFrame(
+  viewportHeight: number,
+  width: number,
+  height: number,
+): { aspectRatio: string; height: string; maxHeight: string; width: string; maxWidth: string } {
+  const w = width > 0 ? width : 3;
+  const h = height > 0 ? height : 4;
+  return {
+    aspectRatio: `${w} / ${h}`,
+    height: '100%',
+    maxHeight: `${phoneSnapCameraMax(viewportHeight)}px`,
+    width: 'auto',
+    maxWidth: '100%',
+  };
+}

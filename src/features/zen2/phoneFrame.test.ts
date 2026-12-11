@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { phoneCameraBox, phoneFrameStyle } from './phoneFrame';
+import { phoneCameraBox, phoneFrameStyle, phoneSnapCameraMax, phoneSnapFits, phoneSnapFrame } from './phoneFrame';
 
 describe('phone camera frame', () => {
   it('adds no inline style on a laptop', () => {
@@ -15,5 +15,12 @@ describe('phone camera frame', () => {
   it('caps the phone camera height so the step buttons stay on screen', () => {
     expect(phoneCameraBox(false, 720, 1280)).toBeUndefined();
     expect(phoneCameraBox(true, 720, 1280)).toEqual({ aspectRatio: '720 / 1280', width: 'min(100%, calc(46dvh * 720 / 1280))' });
+  });
+
+  it('fits the four check chips and Take picture on a 390 by 664 iPhone', () => {
+    expect(phoneSnapFits(664)).toBe(true);
+    expect(phoneSnapCameraMax(664)).toBeGreaterThanOrEqual(96);
+    expect(phoneSnapFrame(664, 720, 1280).maxHeight).toBe(`${phoneSnapCameraMax(664)}px`);
+    expect(phoneSnapFrame(664, 720, 1280).aspectRatio).toBe('720 / 1280');
   });
 });

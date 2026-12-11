@@ -1,5 +1,6 @@
 import { extractLandmarks, type RawLandmark } from './extract';
 import { frameForInference, noteInference } from './inferenceFrame';
+import { beginVisionInit, markVisionReady, markVisionWarmError, prefetchVisionFiles } from './warmup';
 import type { Landmarks } from '../posture/types';
 
 export interface VisionSession {
@@ -16,7 +17,20 @@ let sessionPromise: Promise<VisionSession> | null = null;
  * Nothing here is sent to a server. Landmarks stay in memory for the current frame.
  */
 export function loadVisionSession(): Promise<VisionSession> {
-  sessionPromise ??= createSession();
+  sessionPromise ??= prefetchVisionFiles()
+    .then(() => {
+      beginVisionInit();
+      return createSession();
+    })
+    .then((session) => {
+      markVisionReady();
+      return session;
+    })
+    .catch((error: unknown) => {
+      markVisionWarmError();
+      sessionPromise = null;
+      throw error;
+    });
   return sessionPromise;
 }
 

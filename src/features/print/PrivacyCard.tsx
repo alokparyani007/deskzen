@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { ZEN_SETUP_INTRO } from '../../lib/copy/setupTime';
 import { cameraBlockedMessage, detectCameraPlatform } from '../camera/iosCamera';
 import { printButton } from './printButton';
@@ -10,6 +11,7 @@ export function PrivacyCard({
   tone = 'dark',
   title = 'Set my Zen',
   intro = ZEN_SETUP_INTRO,
+  extra,
 }: {
   status: string;
   errorName: string | null;
@@ -20,6 +22,8 @@ export function PrivacyCard({
   /** Visible page title. Live view passes its own so this card is not mistaken for Set my Zen. */
   title?: string;
   intro?: string;
+  /** Model warmup or another note under the intro. */
+  extra?: ReactNode;
 }) {
   const titleClass = tone === 'dark' ? 'text-white' : 'text-ink';
   const muted = tone === 'dark' ? 'text-white/70' : 'text-ink-muted';
@@ -30,6 +34,7 @@ export function PrivacyCard({
     <section className="mx-auto max-w-xl px-4 py-10">
       <h1 className={`text-2xl font-semibold ${titleClass}`}>{title}</h1>
       <p className={`mt-3 max-w-xl text-base ${muted}`}>{intro}</p>
+      {extra}
       {problem ? (
         <p className={`mt-4 text-sm ${muted}`} role="status">
           {problem}
