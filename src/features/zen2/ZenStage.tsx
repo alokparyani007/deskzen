@@ -13,6 +13,7 @@ export function ZenStage({
   showVoice,
   debug,
   footer,
+  lockScroll,
   children,
 }: {
   center: ReactNode;
@@ -27,6 +28,8 @@ export function ZenStage({
    * away with the posture guide. Omit it and the whole stage scrolls, as Live view does.
    */
   footer?: ReactNode;
+  /** Snap step on a phone: the checks, preview, and Take picture fit without scrolling. */
+  lockScroll?: boolean;
   children: ReactNode;
 }) {
   const camera = useCamera();
@@ -101,7 +104,7 @@ export function ZenStage({
           </button>
         </div>
       </header>
-      {footer ? <div className="flex min-h-0 flex-1 flex-col overflow-hidden max-[599px]:overflow-y-auto">{children}</div> : children}
+      {footer ? <div className={`flex min-h-0 flex-1 flex-col overflow-hidden ${lockScroll ? '' : 'max-[599px]:overflow-y-auto'}`}>{children}</div> : children}
       {footer}
       {debug ? <p className="shrink-0 truncate px-3 pt-1 font-mono text-[11px] text-white/70">{debug}</p> : null}
       <p className="shrink-0 pb-2 text-center text-xs text-white/55">DeskZen is a wellness tool, not a medical device.</p>

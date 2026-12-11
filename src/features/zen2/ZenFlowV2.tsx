@@ -11,6 +11,7 @@ import type { Baseline, Landmarks, NormPoint } from '../../lib/posture/types';
 import { computeBaseline } from '../../lib/posture/baseline';
 import { postureConfig } from '../../lib/posture/config';
 import { loadVisionSession } from '../../lib/vision/session';
+import { prefetchVisionFiles } from '../../lib/vision/warmup';
 import { readPersonMaskFrom } from '../../lib/vision/segment';
 import { readMulticlassPersonMask } from '../../lib/vision/multiclass';
 import { traceSnapshot } from './snapshotTrace';
@@ -30,7 +31,7 @@ import { FitStep } from './FitStep';
 import { fitScore, initialHold, smoothFit, stepHoldRing, type FitLandmarks } from './fitScore';
 import { OutlineStep } from './OutlineStep';
 import { OutlineSvg, useStageBox } from './OutlineSvg';
-import { PostureSidePanel } from './PostureSidePanel';
+import { PoseModeSwitch, PostureSidePanel } from './PostureSidePanel';
 import {
   activeTip,
   baselineFromMeasures,
@@ -61,7 +62,9 @@ import { buildZenV2, pointsFromFrame, saveZenPrint, type ZenV2 } from './zenPrin
 import { destinationAfterZen, openLiveView } from './afterZen';
 import { rememberZenMode } from './liveMode';
 import { forcePictureNote, mayForcePicture, NO_PREVIEW_COPY } from '../camera/iosCamera';
-import { phoneCameraBox } from './phoneFrame';
+import { phoneCameraBox, phoneSnapFrame } from './phoneFrame';
+import { VisionWarmNote, useVisionWarm, warmDock } from './VisionWarmNote';
+import { warmupCopy } from '../../lib/vision/warmup';
 import { useNarrowPhone } from './useNarrowPhone';
 import { StepPill, ZenStage } from './ZenStage';
 import { zenConfig, type PoseMode } from './zenConfig';
@@ -133,6 +136,8 @@ export function ZenFlowV2() {
   const locking = useRef(false);
   const stage = useStageBox();
   const narrow = useNarrowPhone();
+  const warm = useVisionWarm();
+  const [viewportH, setViewportH] = useState(() => (typeof window === 'undefined' ? 800 : window.innerHeight));
   voiceRef.current = voice;
   const outlineLive = usePersonOutline(camera.videoElement, landmarks, live && step === 'fit', zenConfig.live.fitSegHz, mode);
 
@@ -152,6 +157,12 @@ export function ZenFlowV2() {
 
   useEffect(() => {
     trackUsage('zen_started');
+    void prefetchVisionFiles();
+  }, []);
+  useEffect(() => {
+    const apply = () => setViewportH(window.innerHeight);
+    window.addEventListener('resize', apply);
+    return () => window.removeEventListener('resize', apply);
   }, []);
   useEffect(() => {
     const media = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -400,7 +411,7 @@ export function ZenFlowV2() {
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-stage p-6">
         <div className="rounded-3xl border border-white/10 bg-[#0f261d] text-white shadow-2xl">
-          <PrivacyCard status={camera.status} errorName={camera.errorName} onStart={() => void camera.start()} onLeave={() => navigate(backTo)} />
+          <PrivacyCard status={camera.status} errorName={camera.errorName} onStart={() => void camera.start()} onLeave={() => navigate(backTo)} extra={<VisionWarmNote />} />
         </div>
       </div>
     );
@@ -417,6 +428,11 @@ export function ZenFlowV2() {
   const snapCopy = snap.away ? STEP_IN_COPY : snap.board.allGreen ? { ...READY_COPY, helper: `Taking your picture in ${count ?? zenConfig.countdownSec}…` } : (activeTip(snap.rules, snap.board.activeChip, true, mode) ?? openingCopy());
   const blockedPreview = step === 'snap' && (previewStuck || camera.previewFailed);
   const snapHelper = narrow ? snapCopy.helper.replace('on the right', 'below') : snapCopy.helper;
+  const warming = warmDock(warm.phase, warm.percent);
+  const warmStatus = warmupCopy(warm.phase, warm.percent).status;
+  const snapPhone = narrow && step === 'snap';
+  const videoW = landmarks?.videoWidth || camera.resolution?.width || draft?.video.width || shot?.capture.width || 0;
+  const videoH = landmarks?.videoHeight || camera.resolution?.height || draft?.video.height || shot?.capture.height || 0;
   const snapBlocked = snapNote ?? (visionStatus === 'error' ? CHECK_UNAVAILABLE : null);
   const fitWorst = step === 'fit' && draft && landmarks ? worstLiveRule(liveRules(measurePose(landmarks), draft.baseline, mode)) : null;
   const fitTitle = fitWorst ? liveTip(fitWorst, mode).title : FIT_DEFAULT.title;
@@ -495,10 +511,11 @@ export function ZenFlowV2() {
       onVoice={setVoice}
       showVoice
       debug={debug}
+      lockScroll={snapPhone}
       footer={
         <>
           {step === 'snap' ? (
-            <ZenDock tone={snap.board.allGreen ? 'ready' : 'coach'} title={blockedPreview ? 'Camera needs another try' : snapCopy.title} helper={blockedPreview ? NO_PREVIEW_COPY : snapHelper} note={blockedPreview ? null : snapBlocked ?? (!snap.board.allGreen && forcedReady ? forcePictureNote(narrow) : null)} hold={snap.board.activeChip && !snap.board.allGreen ? chipHold(snap.board) : null}>
+            <ZenDock tone={warming ? 'wait' : snap.board.allGreen ? 'ready' : 'coach'} title={blockedPreview ? 'Camera needs another try' : warming ? warming.title : snapCopy.title} helper={blockedPreview ? NO_PREVIEW_COPY : warming ? warming.helper : snapHelper} note={blockedPreview ? null : warming ? warmStatus : snapBlocked ?? (!snap.board.allGreen && forcedReady ? forcePictureNote(narrow) : null)} progress={warming ? warming.progress : null} hold={warming || blockedPreview ? null : snap.board.activeChip && !snap.board.allGreen ? chipHold(snap.board) : null}>
               <DockButton onClick={returnToSnap}>Back</DockButton>
               {blockedPreview ? (
                 <DockButton primary onClick={() => { camera.wake(); }}>Try again</DockButton>
@@ -550,11 +567,12 @@ export function ZenFlowV2() {
       {step === 'done' && saved ? (
         <DoneStep outline={saved.outline} mode={saved.mode} video={saved.video} />
       ) : (
-        <div className={`grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] gap-[2%] px-[2%] max-[599px]:flex-none max-[599px]:gap-3 max-[599px]:px-3 ${step === 'snap' ? 'grid-cols-[minmax(0,68fr)_minmax(280px,30fr)] max-[599px]:grid-cols-1 max-[599px]:grid-rows-[auto_auto]' : 'grid-cols-1 max-[599px]:grid-rows-[auto]'}`}>
+        <div className={snapPhone ? 'flex h-full min-h-0 flex-1 flex-col gap-2 overflow-hidden px-3' : `grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] gap-[2%] px-[2%] max-[599px]:flex-none max-[599px]:gap-3 max-[599px]:px-3 ${step === 'snap' ? 'grid-cols-[minmax(0,68fr)_minmax(280px,30fr)] max-[599px]:grid-cols-1 max-[599px]:grid-rows-[auto_auto]' : 'grid-cols-1 max-[599px]:grid-rows-[auto]'}`}>
+          <div className={snapPhone ? 'flex min-h-0 flex-1 items-center justify-center overflow-hidden' : 'contents'}>
           <div
             ref={stage.ref}
-            className="relative h-full min-h-0 overflow-hidden rounded-2xl bg-black max-[599px]:h-auto max-[599px]:justify-self-center"
-            style={phoneCameraBox(narrow, landmarks?.videoWidth || camera.resolution?.width || draft?.video.width || shot?.capture.width || 0, landmarks?.videoHeight || camera.resolution?.height || draft?.video.height || shot?.capture.height || 0)}
+            className={snapPhone ? 'relative h-full max-h-full max-w-full overflow-hidden rounded-2xl bg-black' : 'relative h-full min-h-0 overflow-hidden rounded-2xl bg-black max-[599px]:h-auto max-[599px]:justify-self-center'}
+            style={snapPhone ? phoneSnapFrame(viewportH, videoW, videoH) : phoneCameraBox(narrow, videoW, videoH)}
           >
             {/* Stay mounted under step 2 so Back does not tear the iPhone preview down. */}
             <CameraStage landmarks={landmarks} alignment={null} showGuides={false} showLandmarks={false} frame="fill" chrome="bare" />
@@ -594,12 +612,19 @@ export function ZenFlowV2() {
               </>
             )}
           </div>
-          {step === 'snap' ? (
-            <div className="hidden px-1 max-[599px]:block">
-              <CheckChips chips={snap.board.chips} mode={mode} />
+          </div>
+          {step === 'snap' && snapPhone ? (
+            <div className="shrink-0">
+              <CheckChips chips={snap.board.chips} mode={mode} nowrap />
             </div>
           ) : null}
-          {step === 'snap' ? (
+          {step === 'snap' && !snapPhone ? (
+            <div className="hidden px-1 max-[599px]:block">
+              <CheckChips chips={snap.board.chips} mode={mode} nowrap />
+            </div>
+          ) : null}
+          {step === 'snap' && snapPhone ? <PoseModeSwitch mode={mode} onMode={setMode} /> : null}
+          {step === 'snap' && !narrow ? (
             <PostureSidePanel mode={mode} active={snap.board.allGreen ? null : calloutForChip(snap.board.activeChip)} reduced={reduced} onMode={setMode} />
           ) : null}
         </div>
