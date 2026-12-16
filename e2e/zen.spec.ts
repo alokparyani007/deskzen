@@ -61,6 +61,9 @@ test.beforeEach(async ({ page }, info) => {
   });
   await page.route('**/session.ts*', (route) => route.fulfill({ contentType: 'text/javascript', body: visionStub }));
   await page.route('**/snapshotTrace.ts*', (route) => route.fulfill({ contentType: 'text/javascript', body: traceStub }));
+  // The setup screen prefetches on-device models. Keep that instant here so posture checks are not waiting on a 23 MB download.
+  await page.route('**/*.{wasm,task}', (route) => route.fulfill({ status: 200, body: 'x' }));
+  await page.route('**/vision_wasm*.js', (route) => route.fulfill({ status: 200, contentType: 'text/javascript', body: '/* on-device runtime */' }));
 });
 
 function stepLabel(page: Page, step: number) {
@@ -221,6 +224,70 @@ test('a denied camera can be allowed', async ({ page }, info) => {
   await page.getByRole('button', { name: 'Try again' }).click();
   await expect(stepLabel(page, 1)).toBeVisible();
   await expect.poll(() => previewAlive(page)).toBe(true);
+});
+
+test('the model wait says it stays on this device', async ({ page }, info) => {
+  test.skip(info.project.name === 'pixel', 'Loading copy is checked on iPhone, desktop, and WebKit');
+  await page.route('**/*.{wasm,task}', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 4000));
+    await route.fulfill({ status: 200, body: 'x' });
+  });
+  await page.route('**/vision_wasm*.js', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 4000));
+    await route.fulfill({ status: 200, contentType: 'text/javascript', body: '/* on-device runtime */' });
+  });
+  await page.goto('/set-my-zen?pose=sit&from=home');
+  await expect(page.getByText(/Loading the posture model|Getting your check ready/).first()).toBeVisible();
+  await expect(page.getByRole('progressbar').first()).toBeVisible();
+  await expect(page.getByText(/never uploaded|stay on this device/).first()).toBeVisible();
+  if (info.project.name === 'webkit-iphone') return;
+  await page.getByRole('button', { name: 'Turn on camera' }).click();
+  await expect(page.locator('header:visible').getByText('Step 1 of 4')).toBeVisible();
+  await expect(page.getByText('Getting your check ready').first()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Take picture' })).toBeVisible();
+});
+
+test('check chips stay on screen with the preview and Take picture', async ({ page }, info) => {
+  test.skip(info.project.name === 'pixel' || info.project.name === 'webkit-iphone', 'Above-the-fold chips are checked on iPhone and desktop');
+  await page.goto('/set-my-zen?pose=sit&from=home');
+  await page.getByRole('button', { name: /Turn on camera|Try again/ }).click();
+  await expect(stepLabel(page, 1)).toBeVisible();
+  await expect.poll(() => checksGreen(page)).toBe(true);
+  await expect(page.getByRole('button', { name: 'Take picture' })).toBeVisible();
+  const fit = await page.evaluate(() => {
+    const chips = [...document.querySelectorAll('[role="listitem"]')].filter((node) => (node as HTMLElement).getBoundingClientRect().height > 0);
+    const button = [...document.querySelectorAll('button')].find((node) => (node.textContent ?? '').includes('Take picture')) as HTMLElement | undefined;
+    const video = document.querySelector('video');
+    const buttonBox = button?.getBoundingClientRect();
+    const videoBox = video?.getBoundingClientRect();
+    const doc = document.documentElement;
+    return {
+      count: chips.length,
+      chips: chips.map((node) => {
+        const box = node.getBoundingClientRect();
+        return { top: box.top, bottom: box.bottom, left: box.left, right: box.right, text: (node.textContent ?? '').replace(/\s+/g, ' ').trim() };
+      }),
+      button: buttonBox ? { top: buttonBox.top, bottom: buttonBox.bottom, left: buttonBox.left, right: buttonBox.right } : null,
+      video: videoBox ? { height: videoBox.height, width: videoBox.width, top: videoBox.top } : null,
+      viewW: window.innerWidth,
+      viewH: window.innerHeight,
+      overflowX: doc.scrollWidth > doc.clientWidth + 1,
+    };
+  });
+  expect(fit.count).toBe(4);
+  expect(fit.overflowX).toBe(false);
+  expect(fit.video && fit.video.height).toBeGreaterThan(40);
+  expect(fit.button).toBeTruthy();
+  for (const chip of fit.chips) {
+    expect(chip.top).toBeGreaterThanOrEqual(0);
+    expect(chip.bottom).toBeLessThanOrEqual(fit.viewH + 1);
+    expect(chip.left).toBeGreaterThanOrEqual(-1);
+    expect(chip.right).toBeLessThanOrEqual(fit.viewW + 1);
+    expect(chip.text === 'Head done' || chip.text.startsWith('Head') || chip.text.startsWith('Shoulders') || chip.text.startsWith('Sit tall') || chip.text.startsWith('Distance')).toBe(true);
+  }
+  expect(fit.button!.top).toBeGreaterThanOrEqual(0);
+  expect(fit.button!.bottom).toBeLessThanOrEqual(fit.viewH + 1);
+  expect(fit.button!.right).toBeLessThanOrEqual(fit.viewW + 1);
 });
 
 test('webkit shows a message when the camera cannot start', async ({ page }, info) => {

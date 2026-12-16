@@ -18,6 +18,7 @@ import { useLiveUsage } from '../../hooks/useLiveUsage';
 import { SETUP_TIME } from '../../lib/copy/setupTime';
 import { FeedbackPrompt } from '../feedback/FeedbackPrompt';
 import { feedbackPreviewFromSearch } from '../../lib/feedback/preview';
+import { prefetchVisionFiles } from '../../lib/vision/warmup';
 
 const MUTE_KEY = 'sitglow.glowMuted';
 
@@ -39,6 +40,10 @@ export function LiveViewV2() {
     setVoiceState(value);
     if (!value) stopSpeech();
   };
+
+  useEffect(() => {
+    void prefetchVisionFiles();
+  }, []);
 
   useEffect(() => {
     if (!voice || !model.spoken) return;
