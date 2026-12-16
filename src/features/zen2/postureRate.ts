@@ -66,6 +66,8 @@ export const GUIDELINES: readonly GuidelineItem[] = [
 ];
 
 const GOOD_SCORE = 85;
+/** While any measured check fails, the number stays at or below this. 100 means every check passes. */
+const FAIL_CAP = 80;
 
 export function guidelinesFor(mode: PoseMode): GuidelineItem[] {
   return GUIDELINES.filter((item) => (mode === 'stand' ? item.stand : item.sit));
@@ -77,7 +79,9 @@ export function ratePosture(results: readonly RuleResult[], measures: Pick<PoseM
     return { score: 0, band: 'away', cue: STEP_IN_COPY.title, checks };
   }
   const scored = checks.filter((item) => item.state !== 'wait');
-  const score = scored.length === 0 ? 0 : Math.round(scored.reduce((sum, item) => sum + item.points, 0) / scored.length);
+  const raw = scored.length === 0 ? 0 : Math.round(scored.reduce((sum, item) => sum + item.points, 0) / scored.length);
+  const anyFail = checks.some((item) => item.state === 'work');
+  const score = anyFail ? Math.min(raw, FAIL_CAP) : raw;
   const allPass = checks.every((item) => item.state === 'pass');
   const band: RateBand = allPass && score >= GOOD_SCORE ? 'good' : score >= 60 ? 'close' : 'work';
   const cue = allPass ? 'Hold still' : (activeTip(results, checks.find((item) => item.state === 'work')?.id ?? null, true, mode)?.title ?? 'Adjust one thing');

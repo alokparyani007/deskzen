@@ -25,8 +25,10 @@ export function withViewTransition(apply: () => void): void {
     : undefined;
   if (!reduced && start) {
     try {
-      const transition = start.call(document, apply);
+      const transition = start.call(document, apply) as { finished?: Promise<void>; ready?: Promise<void>; updateCallbackDone?: Promise<void> } | undefined;
       void transition?.finished?.catch(() => undefined);
+      void transition?.ready?.catch(() => undefined);
+      void transition?.updateCallbackDone?.catch(() => undefined);
     } catch {
       apply();
     }

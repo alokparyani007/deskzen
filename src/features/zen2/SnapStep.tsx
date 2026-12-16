@@ -28,8 +28,8 @@ export function SnapOverlay({
         <Corner className="bottom-0 left-0 border-b-2 border-l-2" />
         <Corner className="bottom-0 right-0 border-b-2 border-r-2" />
       </div>
-      <div className="pointer-events-none absolute border-t border-dashed border-white/70" style={{ left: Math.min(eye.x, eyeEnd.x), top: eye.y, width: Math.abs(eyeEnd.x - eye.x) }}>
-        <span className="absolute -top-5 left-1/2 -translate-x-1/2 text-xs tracking-wide text-white/80">eyes here</span>
+      <div className="pointer-events-none absolute border-t border-dashed border-white/80" style={{ left: Math.min(eye.x, eyeEnd.x), top: eye.y, width: Math.abs(eyeEnd.x - eye.x) }}>
+        <span className="absolute -top-5 right-0 rounded-full bg-ink/70 px-2 py-0.5 text-[11px] font-semibold tracking-wide text-white">Eyes here</span>
       </div>
       {dots.map((dot, index) => {
         const at = place(dot, videoWidth, videoHeight, viewWidth, viewHeight);

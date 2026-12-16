@@ -131,22 +131,22 @@ export function PostureSidePanel({
 }
 
 /** Sit or stand, without the tall guide. Used on the phone snap step so the checks stay on screen. */
-export function PoseModeSwitch({ mode, onMode }: { mode: PoseMode; onMode: (mode: PoseMode) => void }) {
+export function PoseModeSwitch({ mode, onMode, light = false }: { mode: PoseMode; onMode: (mode: PoseMode) => void; light?: boolean }) {
   const standing = mode === 'stand';
   return (
     <div className="flex shrink-0 items-center justify-center gap-3 text-sm font-semibold">
-      <span className={standing ? 'text-white/60' : 'text-white'}>Sitting</span>
+      <span className={standing ? (light ? 'text-ink-muted' : 'text-white/60') : light ? 'text-ink' : 'text-white'}>Sitting</span>
       <button
         type="button"
         role="switch"
         aria-checked={standing}
         aria-label={standing ? 'Standing posture' : 'Sitting posture'}
-        className="relative h-7 w-12 rounded-full bg-white/15"
+        className={`relative h-7 w-12 rounded-full ${light ? 'bg-black/10' : 'bg-white/15'}`}
         onClick={() => onMode(standing ? 'sit' : 'stand')}
       >
-        <span className={`absolute top-0.5 size-6 rounded-full bg-white transition-transform ${standing ? 'left-5' : 'left-0.5'}`} />
+        <span className={`absolute top-0.5 size-6 rounded-full transition-transform ${light ? 'bg-brand' : 'bg-white'} ${standing ? 'left-5' : 'left-0.5'}`} />
       </button>
-      <span className={standing ? 'text-white' : 'text-white/60'}>Standing</span>
+      <span className={standing ? (light ? 'text-ink' : 'text-white') : light ? 'text-ink-muted' : 'text-white/60'}>Standing</span>
     </div>
   );
 }

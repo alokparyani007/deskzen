@@ -20,7 +20,8 @@ describe('phone camera frame', () => {
   it('fits the four check chips and Take picture on a 390 by 664 iPhone', () => {
     expect(phoneSnapFits(664)).toBe(true);
     expect(phoneSnapCameraMax(664)).toBeGreaterThanOrEqual(96);
-    expect(phoneSnapFrame(664, 720, 1280).maxHeight).toBe(`${phoneSnapCameraMax(664)}px`);
-    expect(phoneSnapFrame(664, 720, 1280).aspectRatio).toBe('720 / 1280');
+    expect(phoneSnapFrame(664).maxHeight).toBe(`${phoneSnapCameraMax(664)}px`);
+    expect(phoneSnapFrame(664).width).toBe('100%');
+    expect(phoneSnapFrame(664).aspectRatio).toBe('5 / 4');
   });
 });

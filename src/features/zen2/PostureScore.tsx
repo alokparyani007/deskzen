@@ -4,14 +4,14 @@ import type { RateBand } from './postureRate';
 export function PostureScore({ score, band, compact = false }: { score: number; band: RateBand; compact?: boolean }) {
   const amber = band !== 'good';
   const color = amber ? 'var(--color-glow)' : 'var(--color-print)';
-  const size = compact ? 96 : 132;
+  const size = compact ? 96 : 144;
   const stroke = compact ? 8 : 10;
   const radius = (size - stroke) / 2;
   const length = 2 * Math.PI * radius;
   const dash = (Math.max(0, Math.min(100, score)) / 100) * length;
   return (
     <div
-      className={`grid place-items-center rounded-full bg-white shadow-sm ${compact ? 'size-24' : 'size-[8.25rem]'}`}
+      className={`grid place-items-center rounded-full bg-white shadow-md ${compact ? 'size-24' : 'size-36'}`}
       role="img"
       aria-label={`Live posture score ${score} out of 100`}
       style={{ viewTransitionName: 'zen-score' }}
@@ -31,7 +31,7 @@ export function PostureScore({ score, band, compact = false }: { score: number; 
         />
       </svg>
       <div className="col-start-1 row-start-1 text-center">
-        <p className={`font-semibold leading-none text-ink ${compact ? 'text-3xl' : 'text-4xl'}`} style={{ color }}>{score}</p>
+        <p className={`font-semibold leading-none text-ink ${compact ? 'text-3xl' : 'text-5xl'}`} style={{ color }}>{score}</p>
         <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Score</p>
       </div>
     </div>

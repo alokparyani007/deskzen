@@ -35,7 +35,8 @@ export const phoneSnapChrome = {
   /** Buttons only. The cue sits in its own row, not a tall text dock. */
   dock: 150,
   chips: 40,
-  score: 108,
+  /** The ring overlaps the preview, so it does not add a row. */
+  score: 0,
   cue: 36,
   mode: 36,
   cameraMin: 96,
@@ -54,19 +55,17 @@ export function phoneSnapFits(viewportHeight: number): boolean {
   return viewportHeight - phoneSnapFixed() >= phoneSnapChrome.cameraMin;
 }
 
-/** Snap-step camera. Height is capped so the chips stay in the first screen. */
-export function phoneSnapFrame(
-  viewportHeight: number,
-  width: number,
-  height: number,
-): { aspectRatio: string; height: string; maxHeight: string; width: string; maxWidth: string } {
-  const w = width > 0 ? width : 3;
-  const h = height > 0 ? height : 4;
+/**
+ * Phone snap preview. A wide 5:4 card, not the camera's tall portrait ratio,
+ * so the picture stays close to full width. object-cover crops the feed.
+ * The score ring sits on the bottom of this card.
+ */
+export function phoneSnapFrame(viewportHeight: number): { aspectRatio: string; height: string; maxHeight: string; width: string; maxWidth: string } {
   return {
-    aspectRatio: `${w} / ${h}`,
+    aspectRatio: '5 / 4',
     height: '100%',
     maxHeight: `${phoneSnapCameraMax(viewportHeight)}px`,
-    width: 'auto',
+    width: '100%',
     maxWidth: '100%',
   };
 }

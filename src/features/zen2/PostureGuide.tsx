@@ -3,32 +3,33 @@ import { guidelineState, guidelinesFor, type RatedCheck } from './postureRate';
 import type { PoseMode } from './zenConfig';
 
 /** Checklist of desk setup targets. Green is passing, amber needs a change, tip is off camera. */
-export function PostureGuide({ mode, checks }: { mode: PoseMode; checks: readonly RatedCheck[] }) {
+export function PostureGuide({ mode, checks, live }: { mode: PoseMode; checks: readonly RatedCheck[]; live: boolean }) {
   const items = guidelinesFor(mode);
   return (
-    <aside className="flex min-h-0 flex-col gap-3 rounded-3xl border border-print/25 bg-white p-4 text-ink" aria-label="Posture guide">
+    <aside className="flex min-h-0 flex-col gap-3 rounded-3xl border border-print/20 bg-white p-4 text-ink shadow-sm" aria-label="Posture guide">
       <h2 className="text-lg font-semibold">Posture guide</h2>
-      <div className="rounded-2xl bg-brand-tint px-2 py-1">
+      <div className="rounded-2xl bg-brand-tint px-3 py-3">
         <GuideFigure mode={mode} />
       </div>
       <ul className="min-h-0 flex-1 space-y-1.5 overflow-auto">
         {items.map((item) => {
-          const state = guidelineState(item, checks);
-          const amber = state === 'work';
-          const tip = state === 'tip';
+          const measured = live ? guidelineState(item, checks) : item.check === 'tip' ? 'tip' : 'wait';
+          const amber = measured === 'work';
+          const tip = measured === 'tip';
+          const waiting = measured === 'wait';
           return (
             <li key={item.id} className="flex items-center gap-2 text-sm">
               <span
-                className={`grid size-5 shrink-0 place-items-center rounded-full text-[10px] font-bold ${tip ? 'bg-surface text-ink-muted' : amber ? 'bg-glow text-ink' : 'bg-print text-white'}`}
+                className={`grid size-5 shrink-0 place-items-center rounded-full text-[10px] font-bold ${waiting ? 'border border-black/15 bg-white text-ink-muted' : tip ? 'bg-surface text-ink-muted' : amber ? 'bg-glow text-ink' : 'bg-print text-white'}`}
                 aria-hidden="true"
               >
-                {tip ? 'i' : amber ? '!' : '\u2713'}
+                {waiting ? '' : tip ? 'i' : amber ? '!' : '\u2713'}
               </span>
-              <span className={tip ? 'text-ink-muted' : 'text-ink'}>
+              <span className={waiting || tip ? 'text-ink-muted' : 'text-ink'}>
                 {tip ? <span className="mr-1 text-xs font-semibold uppercase">Tip</span> : null}
                 {item.text}
               </span>
-              <span className="sr-only">{tip ? 'tip' : state === 'pass' ? 'passing' : state === 'work' ? 'needs work' : 'waiting'}</span>
+              <span className="sr-only">{waiting ? 'waiting' : tip ? 'tip' : measured === 'pass' ? 'passing' : 'needs work'}</span>
             </li>
           );
         })}

@@ -46,6 +46,8 @@ describe('posture rating', () => {
     const frame = measurePose(upright({ rightShoulder: point(700, 420 + rise) }));
     const rating = ratePosture(snapshotRules(frame, 'sit', history), frame, 'sit');
     expect(rating.checks.find((item) => item.id === 'shoulders')?.state).toBe('work');
+    expect(rating.score).toBeLessThanOrEqual(80);
+    expect(rating.band).not.toBe('good');
     expect(rating.cue).toBe('Drop and level your shoulders');
     expect(rating.band === 'work' || rating.band === 'close').toBe(true);
     expect(postureNeedsWarning(rating)).toBe(rating.band === 'work');
@@ -57,6 +59,8 @@ describe('posture rating', () => {
     const high = ratePosture(snapshotRules(tall, 'sit', history), tall, 'sit');
     const low = ratePosture(snapshotRules(slump, 'sit', history), slump, 'sit');
     expect(low.score).toBeLessThan(high.score);
+    expect(low.score).toBeLessThanOrEqual(80);
+    expect(low.band).not.toBe('good');
     expect(low.cue).toBe('Sit up taller');
   });
 
