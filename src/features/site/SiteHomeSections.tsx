@@ -69,18 +69,11 @@ export function HomeLearn() {
             Learn
           </Link>
         </h2>
-        <p className="mx-auto mt-3 max-w-2xl text-center text-white/70">
-          Ways to try DeskZen, and short guides on desk habits that may help.
-        </p>
-        <ul className="mt-8 grid gap-3 sm:grid-cols-2">
+        <ul className="mt-8 flex flex-wrap justify-center gap-x-6 gap-y-3 text-center">
           {GUIDE_LINKS.map((item) => (
             <li key={item.href}>
-              <Link
-                to={item.href}
-                className={`block h-full rounded-3xl border border-white/15 bg-white/[0.03] px-5 py-5 hover:border-outline/40 hover:bg-print/[0.06] ${siteFocus}`}
-              >
-                <h3 className="text-lg font-semibold text-white">{item.title}</h3>
-                <p className="mt-2 text-sm text-white/70">{item.text}</p>
+              <Link to={item.href} className={`text-sm text-white/75 hover:text-white ${siteFocus}`}>
+                {item.title}
               </Link>
             </li>
           ))}

@@ -433,8 +433,8 @@ h3 {
 /* Homepage score demo. Fills from needs-work amber to a passing emerald score. */
 .home-score-arc {
   stroke-dasharray: 314;
-  stroke-dashoffset: 126;
-  animation: home-score-arc 2.6s ease-in-out forwards;
+  stroke-dashoffset: 119;
+  animation: home-score-arc 2.8s ease-in-out forwards;
 }
 
 .home-score-good {
@@ -454,11 +454,11 @@ h3 {
   0%,
   28% {
     stroke: #f59e0b;
-    stroke-dashoffset: 126;
+    stroke-dashoffset: 119;
   }
   100% {
     stroke: #059669;
-    stroke-dashoffset: 16;
+    stroke-dashoffset: 38;
   }
 }
 

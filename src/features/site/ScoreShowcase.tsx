@@ -49,8 +49,8 @@ function ScoreRing() {
         <circle className="home-score-arc" cx="60" cy="60" r="50" fill="none" stroke="var(--color-glow)" strokeWidth="10" strokeLinecap="round" />
       </svg>
       <div className="relative col-start-1 row-start-1 text-center">
-        <p className="home-score-work text-3xl font-semibold leading-none text-glow sm:text-4xl">80</p>
-        <p className="home-score-good absolute inset-x-0 top-0 text-3xl font-semibold leading-none text-print sm:text-4xl">98</p>
+        <p className="home-score-work text-3xl font-semibold leading-none text-glow sm:text-4xl">62</p>
+        <p className="home-score-good absolute inset-x-0 top-0 text-3xl font-semibold leading-none text-print sm:text-4xl">88</p>
         <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Score</p>
       </div>
     </div>
@@ -66,7 +66,7 @@ function CuePill() {
       </p>
       <p className="home-score-good absolute inset-0 flex items-center gap-2 rounded-full bg-brand-tint px-3 py-1.5 text-sm font-semibold text-brand shadow-sm">
         <span className="size-2 shrink-0 rounded-full bg-print" />
-        <span>Hold still</span>
+        <span>Looking good</span>
       </p>
     </div>
   );
