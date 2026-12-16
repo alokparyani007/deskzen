@@ -316,6 +316,16 @@ test('webkit shows a message when the camera cannot start', async ({ page }, inf
   expect(result === 'crashed' || result === 'status').toBe(true);
 });
 
+/** Wait until the flat illustration for this pose has actually painted. */
+async function artReady(page: Page, name: string) {
+  const img = page.locator(`img[src*="${name}.webp"]`);
+  await expect(img).toBeVisible();
+  await expect.poll(() => img.evaluate((node) => {
+    const image = node as HTMLImageElement;
+    return image.complete && image.naturalWidth > 0 && image.currentSrc.includes(name);
+  })).toBe(true);
+}
+
 /** The suite hides the setup step. These tests bring it back, then leave a saved flag alone on reload. */
 async function showSetup(page: Page) {
   await page.addInitScript(() => {
@@ -333,11 +343,11 @@ test('phone setup pictures for sitting and standing', async ({ page }, info) => 
   await page.getByRole('button', { name: /Turn on camera|Try again/ }).click();
   await expect(page.getByRole('heading', { name: 'Place your phone' })).toBeVisible();
   await expect(page.getByText('20 to 32 inches')).toBeVisible();
-  await expect(page.locator('[data-setup-device="phone"][data-setup-mode="sit"]')).toBeVisible();
+  await artReady(page, 'phone-sit');
   await page.screenshot({ path: '/opt/cursor/artifacts/setup-phone-sit.png' });
   await page.getByRole('switch', { name: 'Sitting posture' }).click();
   await expect(page.getByText('20 to 40 inches')).toBeVisible();
-  await expect(page.locator('[data-setup-device="phone"][data-setup-mode="stand"]')).toBeVisible();
+  await artReady(page, 'phone-stand');
   await page.screenshot({ path: '/opt/cursor/artifacts/setup-phone-stand.png' });
 });
 
@@ -348,12 +358,12 @@ test('desktop setup pictures for sitting and standing', async ({ page }, info) =
   await page.goto('/set-my-zen?pose=sit&from=home');
   await page.getByRole('button', { name: /Turn on camera|Try again/ }).click();
   await expect(page.getByRole('heading', { name: 'Place your camera' })).toBeVisible();
-  await expect(page.locator('[data-setup-device="desktop"][data-setup-mode="sit"]')).toBeVisible();
+  await artReady(page, 'desktop-sit');
   await expect(page.getByRole('listitem').filter({ hasText: /elbows near 90/i })).toBeVisible();
   await page.screenshot({ path: '/opt/cursor/artifacts/setup-desktop-sit.png' });
   await page.getByRole('switch', { name: 'Sitting posture' }).click();
-  await expect(page.locator('[data-setup-device="desktop"][data-setup-mode="stand"]')).toBeVisible();
   await expect(page.getByText('20 to 40 inches')).toBeVisible();
+  await artReady(page, 'desktop-stand');
   await page.screenshot({ path: '/opt/cursor/artifacts/setup-desktop-stand.png' });
 });
 
