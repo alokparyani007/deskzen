@@ -72,9 +72,9 @@ test('public pages, nav, and CTAs have no broken links or console errors', async
   }
   expect(errors, errors.join('\n')).toEqual([]);
   await page.goto('/');
-  await hydrated(page, 'Start free');
+  await hydrated(page, 'Check my posture');
   await armGtag(page);
-  const primary = page.getByRole('link', { name: 'Start free, no sign-up' }).first();
+  const primary = page.getByRole('link', { name: 'Check my posture' }).first();
   await primary.click();
   await expect(page).toHaveURL(/set-my-zen/);
   const events = await page.evaluate(() => JSON.parse(sessionStorage.getItem('deskzen.e2e.events') || '[]') as string[]);

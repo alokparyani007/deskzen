@@ -26,10 +26,10 @@ function render(node: ReturnType<typeof createElement>): string {
 describe('public site', () => {
   it('renders the homepage copy and a direct start button', () => {
     const html = render(createElement(SiteHome));
-    expect(html).toContain('Gentle webcam nudges when you slouch.');
-    expect(html.match(/>Start free, no sign-up</g)?.length).toBeGreaterThanOrEqual(2);
+    expect(html).toContain('Get your posture score in 30 seconds');
+    expect(html.match(/>Check my posture</g)?.length).toBeGreaterThanOrEqual(2);
     expect(html).not.toContain('>Try it now<');
-    expect(html.match(/Runs on your device\. No video saved\./g)?.length).toBeGreaterThanOrEqual(2);
+    expect(html.match(/Frames stay on your device\. Nothing is saved\./g)?.length).toBeGreaterThanOrEqual(2);
     expect(html).toContain('href="/set-my-zen"');
     expect(html).not.toContain('href="/live"');
     expect(html).not.toContain('Get started free');
@@ -44,9 +44,15 @@ describe('public site', () => {
     expect(html).toContain('>Read my story<');
     expect(html.indexOf('How it works')).toBeLessThan(html.indexOf('Why I made DeskZen'));
     expect(html.indexOf('Why I made DeskZen')).toBeLessThan(html.indexOf('>Learn<'));
-    expect(html).toContain('Set my Zen');
-    expect(html).toContain('Work as usual');
-    expect(html).toContain('Get a gentle nudge when you slouch');
+    expect(html).toContain('Pick Sit or Stand');
+    expect(html).toContain('Follow one cue at a time');
+    expect(html).toContain('Save your Zen');
+    expect(html).toContain('What we check');
+    expect(html).toContain('OSHA, Cornell, and ANSI/HFES');
+    expect(html).toContain('Head');
+    expect(html).toContain('Shoulders');
+    expect(html).toContain('Sit tall');
+    expect(html).toContain('Distance');
     expect(html).not.toContain('/site/hero-maya.webp');
     expect(html).toContain('/site/slouch-nudge.svg');
     expect(html).toContain('/site/reminders.webp');
@@ -61,6 +67,7 @@ describe('public site', () => {
     expect(html).toContain('href="/learn/stand-up-and-stretch-reminders"');
     expect(html).toContain('href="/learn/private-posture-reminder"');
     expect(html).toContain('A free webcam posture reminder with no sign-up.');
+    expect(html).toContain('from 0 to 100');
     expect(html).toContain('Your camera never leaves your device.');
     expect(html).toContain('Free during early access');
     expect(html).toContain('DeskZen is a wellness tool, not a medical device.');
@@ -79,7 +86,7 @@ describe('public site', () => {
     expect(returning.match(/>Reset my Zen</g)?.length).toBeGreaterThanOrEqual(2);
     expect(returning).toContain('href="/live"');
     expect(returning).toContain('href="/set-my-zen"');
-    expect(returning).not.toContain('Start free, no sign-up');
+    expect(returning).not.toContain('Check my posture');
     expect(returning).not.toMatch(/href="\/live"[^>]*data-discover="true"|data-discover="true"[^>]*href="\/live"/);
   });
 
@@ -264,7 +271,7 @@ describe('search and AI crawler readiness', () => {
   it('server-renders every public page for the build prerender', () => {
     for (const path of PRERENDER_PATHS) expect(renderPage(path).length).toBeGreaterThan(1000);
     expect(renderPage('/privacy')).toContain('Your camera stays on your device');
-    expect(renderPage('/')).toContain('Gentle webcam nudges when you slouch.');
+    expect(renderPage('/')).toContain('Get your posture score in 30 seconds');
   });
 
   it('keeps the FAQ free of medical claims', () => {

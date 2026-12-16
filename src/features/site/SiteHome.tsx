@@ -1,11 +1,12 @@
 import { useEffect } from 'react';
 import type { LucideIcon } from 'lucide-react';
-import { Bell, ChevronDown, Laptop, PersonStanding, ShieldCheck } from 'lucide-react';
+import { ChevronDown, PersonStanding, ShieldCheck, Sparkles, Target } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAuthSession } from '../../lib/auth';
 import { FounderPhoto } from './FounderPhoto';
 import { HOME_FOUNDER_HEADING, HOME_FOUNDER_PARAGRAPHS, HOME_FOUNDER_SIGN, HOME_FOUNDER_STORY_LINK, ABOUT_CTA_BUTTON } from './founderCopy';
 import { SitePage, TryLink, ctaClass, siteFocus } from './SiteChrome';
+import { ScoreShowcase } from './ScoreShowcase';
 import { HomeLearn, ProductShots } from './SiteHomeSections';
 import { trackHomePrimary, type HomePrimaryPath } from './homePrimary';
 import { FAQS, PAGE_META } from './seo';
@@ -13,19 +14,21 @@ import { useSavedZen } from './useSavedZen';
 
 const SITE_TITLE = PAGE_META['/'].title;
 
-const START_LABEL = 'Start free, no sign-up';
+const START_LABEL = 'Check my posture';
 const LIVE_LABEL = 'Open Live view';
 const RESET_LABEL = 'Reset my Zen';
 const START_PATH = '/set-my-zen';
 const LIVE_PATH = '/live';
 
-const PRIVACY_LINE = 'Runs on your device. No video saved.';
+const PRIVACY_LINE = 'Frames stay on your device. Nothing is saved.';
 
 const steps: readonly { icon: LucideIcon; title: string; body: string }[] = [
-  { icon: PersonStanding, title: 'Set my Zen', body: 'Sit your best once. DeskZen learns your outline.' },
-  { icon: Laptop, title: 'Work as usual', body: 'Leave the camera on and get on with your day.' },
-  { icon: Bell, title: 'Get a gentle nudge when you slouch', body: 'A quiet tip shows up. Then you are back to work.' },
+  { icon: PersonStanding, title: 'Pick Sit or Stand', body: 'Tell DeskZen how you are working. The score starts right away.' },
+  { icon: Sparkles, title: 'Follow one cue at a time', body: 'One short tip, such as sit taller or move back a little.' },
+  { icon: Target, title: 'Save your Zen', body: 'When every check passes, DeskZen saves that shape.' },
 ];
+
+const checks = ['Eye level', 'Ears over shoulders', 'Level shoulders', 'Sitting tall', "Arm's length"] as const;
 
 const primaryClass = `inline-flex min-h-14 w-full items-center justify-center rounded-2xl bg-brand px-8 py-4 text-lg font-semibold text-white shadow-[0_0_32px_rgb(5_150_105/0.45)] ring-1 ring-white/10 transition hover:bg-callout hover:shadow-[0_0_44px_rgb(5_150_105/0.55)] ${siteFocus}`;
 
@@ -43,6 +46,7 @@ export function SiteHome({ signedIn, hasZen }: { signedIn?: boolean; hasZen?: bo
     <SitePage signedIn={open} headerAction={false}>
       <Hero zen={zen} />
       <HowItWorks />
+      <WhatWeCheck />
       <FounderNote />
       <ProductShots />
       <HomeLearn />
@@ -55,27 +59,31 @@ export function SiteHome({ signedIn, hasZen }: { signedIn?: boolean; hasZen?: bo
 
 function Hero({ zen }: { zen: boolean }) {
   return (
-    <section aria-labelledby="hero-title" className="relative overflow-hidden px-5 pt-2 pb-10 sm:px-8 sm:pt-8 sm:pb-16">
-      <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-24 h-72 w-[42rem] max-w-[140vw] -translate-x-1/2 rounded-full bg-print/20 blur-3xl" />
-      <div className="relative mx-auto max-w-3xl text-center">
-        <p className="text-sm font-semibold uppercase tracking-[0.14em] text-print">Posture and break reminders for your desk</p>
-        <h1 id="hero-title" className="mt-3 text-[2rem] font-bold leading-[1.15] tracking-tight text-white sm:text-6xl">
-          Gentle webcam nudges when you slouch.
-        </h1>
-        <p className="mx-auto mt-4 max-w-xl text-base text-white/80 sm:text-xl">
-          A free webcam posture reminder with no sign-up. Set your Zen once, work as usual, and get a quiet tip when you drift. Right in your browser.
-        </p>
-        <PrimaryActions zen={zen} className="mt-6 sm:mt-8" />
+    <section aria-labelledby="hero-title" className="relative overflow-hidden px-4 pt-1 pb-8 sm:px-8 sm:pt-6 sm:pb-16">
+      <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-16 h-72 w-[42rem] max-w-[140vw] -translate-x-1/2 rounded-full bg-print/20 blur-3xl" />
+      <div className="relative mx-auto grid max-w-6xl items-center gap-5 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-10">
+        <div className="text-center lg:text-left">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-print sm:text-sm">Posture and break reminders for your desk</p>
+          <h1 id="hero-title" className="mt-2 text-[1.7rem] font-bold leading-[1.12] tracking-tight text-white sm:text-5xl lg:text-6xl">
+            Get your posture score in 30 seconds
+          </h1>
+          <p className="mx-auto mt-3 max-w-xl text-sm leading-snug text-white/80 sm:text-lg lg:mx-0">
+            A free webcam posture reminder with no sign-up. It rates sitting or standing live, from 0 to 100, and gives one cue until every check passes. Private, and nothing to download.
+          </p>
+          <PrimaryActions zen={zen} className="mt-4 hidden sm:mt-6 lg:mx-0 lg:flex lg:items-start" />
+        </div>
+        <ScoreShowcase />
+        <PrimaryActions zen={zen} compact className="flex lg:hidden" />
       </div>
     </section>
   );
 }
 
-function PrimaryActions({ zen, className = '' }: { zen: boolean; className?: string }) {
+function PrimaryActions({ zen, compact = false, className = '' }: { zen: boolean; compact?: boolean; className?: string }) {
   const href: HomePrimaryPath = zen ? LIVE_PATH : START_PATH;
   const label = zen ? LIVE_LABEL : START_LABEL;
   return (
-    <div className={`mx-auto flex w-full max-w-md flex-col items-stretch gap-3 sm:items-center ${className}`} aria-live="polite">
+    <div className={`mx-auto w-full max-w-md flex-col items-stretch gap-2 sm:items-center ${className}`} aria-live="polite">
       <a href={href} className={primaryClass} onClick={() => trackHomePrimary(href)}>
         {label}
       </a>
@@ -83,11 +91,33 @@ function PrimaryActions({ zen, className = '' }: { zen: boolean; className?: str
         <a href={START_PATH} className={secondaryClass}>
           {RESET_LABEL}
         </a>
-      ) : (
+      ) : compact ? null : (
         <p className="text-center text-sm text-white/60">Free during early access. No credit card.</p>
       )}
       <p className="text-center text-sm font-medium text-brand-tint">{zen ? 'Your Zen is saved on this device.' : PRIVACY_LINE}</p>
     </div>
+  );
+}
+
+function WhatWeCheck() {
+  return (
+    <section aria-labelledby="checks-title" className="px-5 pb-12 sm:px-8 sm:pb-16">
+      <div className="mx-auto max-w-5xl rounded-3xl border border-white/12 bg-white/[0.03] px-4 py-5 sm:px-8 sm:py-7">
+        <h2 id="checks-title" className="text-center text-xl font-bold tracking-tight text-white sm:text-3xl">
+          What we check
+        </h2>
+        <ul className="mt-4 flex flex-wrap justify-center gap-2">
+          {checks.map((item) => (
+            <li key={item} className="rounded-full border border-print/30 bg-brand-tint px-3 py-1.5 text-sm font-semibold text-brand">
+              {item}
+            </li>
+          ))}
+        </ul>
+        <p className="mx-auto mt-4 max-w-2xl text-center text-sm text-white/70">
+          Based on common desk ergonomics guidance from OSHA, Cornell, and ANSI/HFES. A wellness guide, not a medical score.
+        </p>
+      </div>
+    </section>
   );
 }
 
@@ -160,7 +190,7 @@ function Privacy() {
         <ShieldCheck className="size-11 shrink-0 text-print" strokeWidth={1.5} aria-hidden="true" />
         <div>
           <p className="text-lg font-semibold text-white sm:text-xl">{PRIVACY_LINE}</p>
-          <p className="mt-1 text-sm text-brand-tint sm:text-base">Your camera never leaves your device. Photos and video stay in memory only and are never uploaded.</p>
+          <p className="mt-1 text-sm text-brand-tint sm:text-base">Your camera never leaves your device. Photos and video stay in memory only and are never uploaded. Nothing is saved.</p>
         </div>
       </div>
     </section>
@@ -194,7 +224,7 @@ function BottomBand({ zen }: { zen: boolean }) {
       <h2 id="ready-title" className="text-2xl font-bold tracking-tight text-white sm:text-4xl">
         Ready when you are.
       </h2>
-      <PrimaryActions zen={zen} className="mt-6" />
+      <PrimaryActions zen={zen} className="mt-6 flex" />
     </section>
   );
 }

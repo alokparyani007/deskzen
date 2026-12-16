@@ -31,10 +31,10 @@ export const PAGE_META: Record<PublicPath, PageMeta> = {
   '/': {
     title: 'DeskZen: Posture Reminders and Break App for Your Desk',
     description:
-      'DeskZen is a free posture reminder app. Your webcam spots slouching and gently nudges you to sit up straight, in your browser. Video never leaves your device.',
+      'DeskZen is a free webcam posture reminder. It rates your setup live from 0 to 100 and gives one cue at a time. Video never leaves your device.',
     ogTitle: 'DeskZen: Posture Reminders and Break App for Your Desk',
     ogDescription:
-      'DeskZen is a free posture reminder app. Your webcam spots slouching and gently nudges you to sit up straight, in your browser. Video never leaves your device.',
+      'DeskZen is a free webcam posture reminder. It rates your setup live from 0 to 100 and gives one cue at a time. Video never leaves your device.',
   },
   '/privacy': {
     title: 'Privacy Policy | DeskZen Posture App',
