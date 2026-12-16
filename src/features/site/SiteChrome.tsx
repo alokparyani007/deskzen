@@ -94,6 +94,11 @@ export function SiteFooter() {
               </Link>
             </li>
             <li>
+              <Link to="/posture-checker-iphone" className={`inline-flex min-h-11 items-center rounded hover:text-white ${siteFocus}`}>
+                iPhone posture checker
+              </Link>
+            </li>
+            <li>
               <Link to="/learn" className={`inline-flex min-h-11 items-center rounded hover:text-white ${siteFocus}`}>
                 Learn
               </Link>

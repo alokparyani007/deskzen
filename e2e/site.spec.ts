@@ -13,8 +13,10 @@ const PUBLIC = [
   '/learn/slouch-detector-vs-sit-up-timer',
   '/learn/stand-up-and-stretch-reminders',
   '/learn/private-posture-reminder',
+  '/learn/laptop-posture',
   '/webcam-posture-checker',
   '/posture-reminder-mac-windows',
+  '/posture-checker-iphone',
 ];
 
 function watch(page: Page) {

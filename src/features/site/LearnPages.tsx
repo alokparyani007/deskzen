@@ -188,6 +188,11 @@ const LEARN_SUMMARIES: readonly { path: keyof typeof ARTICLE_SEO; summary: strin
     summary:
       'What a private posture app does with your webcam. On-device posture checks stay in the browser. Photos and video are never saved or uploaded, and the guide is specific about what DeskZen does store.',
   },
+  {
+    path: '/learn/laptop-posture',
+    summary:
+      'How to sit with a laptop when the screen and keyboard are stuck together. Raise the screen to eye level, add an external keyboard, sit about an arm\'s length away, and take breaks. It treats laptop neck as a setup problem, not a diagnosis.',
+  },
 ];
 
 export function LearnIndexPage() {
@@ -228,7 +233,7 @@ export function LearnIndexPage() {
             </Link>
             . They are for people who sit at a computer and want a kinder way to notice their posture. They cover desk
             setup, the afternoon slump, the difference between a slouch detector and a posture timer, stand-up and stretch
-            reminders, and webcam privacy. Read one when you need it. None of them asks you to hold a stiff pose all day.
+            reminders, webcam privacy, and how to sit with a laptop. Read one when you need it. None of them asks you to hold a stiff pose all day.
           </p>
           <p>
             DeskZen is the free tool behind the guides. It is a posture reminder and break reminder app that runs in your
@@ -249,12 +254,16 @@ export function LearnIndexPage() {
             If you want to try the product before you read, start with the{' '}
             <Link to="/webcam-posture-checker" className={linkClass}>
               free webcam posture checker
-            </Link>{' '}
-            or the{' '}
+            </Link>
+            , the{' '}
+            <Link to="/posture-checker-iphone" className={linkClass}>
+              posture checker for iPhone
+            </Link>
+            , or the{' '}
             <Link to="/posture-reminder-mac-windows" className={linkClass}>
               posture reminder for Mac and Windows
             </Link>
-            . Both end at Set my Zen, which takes about 30 seconds.
+            . Each one ends at Set my Zen, which takes about 30 seconds.
           </p>
           <p>DeskZen is a wellness tool, not a medical device. The guides may help you feel better at your desk. They do not diagnose or treat anything. If something hurts, talk with a health professional.</p>
         </div>
@@ -276,11 +285,11 @@ export function LearnIndexPage() {
 
         <h2 className="mt-12 text-2xl font-semibold tracking-tight text-white">Try DeskZen in your browser</h2>
         <p className="mt-4 text-base leading-7 text-white/80">
-          The guides explain the habits. These two pages explain the product, with the same privacy rules and a direct way
+          The guides explain the habits. These pages explain the product, with the same privacy rules and a direct way
           to set your Zen.
         </p>
         <ul className="mt-6 space-y-4">
-          {GUIDE_LINKS.filter((item) => item.href === '/webcam-posture-checker' || item.href === '/posture-reminder-mac-windows').map((item) => (
+          {GUIDE_LINKS.filter((item) => item.href === '/webcam-posture-checker' || item.href === '/posture-reminder-mac-windows' || item.href === '/posture-checker-iphone').map((item) => (
             <li key={item.href}>
               <Link
                 to={item.href}

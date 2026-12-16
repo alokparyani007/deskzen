@@ -22,8 +22,10 @@ export type PublicPath =
   | '/learn/slouch-detector-vs-sit-up-timer'
   | '/learn/stand-up-and-stretch-reminders'
   | '/learn/private-posture-reminder'
+  | '/learn/laptop-posture'
   | '/webcam-posture-checker'
-  | '/posture-reminder-mac-windows';
+  | '/posture-reminder-mac-windows'
+  | '/posture-checker-iphone';
 
 export type PageMeta = { title: string; description: string; ogTitle: string; ogDescription: string };
 
@@ -73,10 +75,10 @@ export const PAGE_META: Record<PublicPath, PageMeta> = {
   '/learn': {
     title: 'Learn | DeskZen Posture Guides',
     description:
-      'Desk posture guides on slouch detectors, stand-up reminders, webcam privacy, and the 3 PM slump. From DeskZen.',
+      'Desk posture guides on laptop posture, slouch detectors, stand-up reminders, webcam privacy, and the 3 PM slump.',
     ogTitle: 'Learn | DeskZen Posture Guides',
     ogDescription:
-      'Desk posture guides on slouch detectors, stand-up reminders, webcam privacy, and the 3 PM slump. From DeskZen.',
+      'Desk posture guides on laptop posture, slouch detectors, stand-up reminders, webcam privacy, and the 3 PM slump.',
   },
   '/learn/stop-slouching-at-your-desk': {
     title: 'How to Stop Slouching at Your Desk | DeskZen',
@@ -117,6 +119,14 @@ export const PAGE_META: Record<PublicPath, PageMeta> = {
     ogDescription:
       'A private posture app with real webcam privacy. On-device posture checks stay in your browser. Photos and video are never saved or uploaded.',
   },
+  '/learn/laptop-posture': {
+    title: 'Laptop Posture: How to Sit with a Laptop | DeskZen',
+    description:
+      'Laptop posture and how to sit with a laptop: raise the screen, add a keyboard, and sit about an arm\'s length away. Tips for laptop neck.',
+    ogTitle: 'Laptop Posture: How to Sit with a Laptop | DeskZen',
+    ogDescription:
+      'Laptop posture and how to sit with a laptop: raise the screen, add a keyboard, and sit about an arm\'s length away. Tips for laptop neck.',
+  },
   '/webcam-posture-checker': {
     title: 'Free Webcam Posture Checker | DeskZen',
     description:
@@ -132,6 +142,14 @@ export const PAGE_META: Record<PublicPath, PageMeta> = {
     ogTitle: 'Posture Reminder App for Mac and Windows | DeskZen',
     ogDescription:
       'Free posture reminder for Mac, Windows, and laptops. No download. DeskZen runs in your browser and the camera stays on your device.',
+  },
+  '/posture-checker-iphone': {
+    title: 'Posture Checker for iPhone | DeskZen',
+    description:
+      'Posture checker for iPhone in Safari. A posture app with no download. The webcam posture check uses the front camera and stays on your phone.',
+    ogTitle: 'Posture Checker for iPhone | DeskZen',
+    ogDescription:
+      'Posture checker for iPhone in Safari. A posture app with no download. The webcam posture check uses the front camera and stays on your phone.',
   },
 };
 
@@ -157,8 +175,8 @@ export const FAQS: readonly { q: string; a: string }[] = [
     a: 'Yes, it\u2019s free during early access, with no credit card and no sign-up required. An account is optional.',
   },
   {
-    q: 'Does it work on Mac and Windows?',
-    a: 'Yes. All you need is a modern desktop browser and a webcam. There\u2019s nothing to install.',
+    q: 'Does it work on Mac, Windows, and iPhone?',
+    a: 'Yes. On a Mac or Windows PC, a current browser and a webcam are enough. On an iPhone, open DeskZen in Safari and use the front camera. There is nothing to install.',
   },
   {
     q: 'Is DeskZen a medical device?',
@@ -184,8 +202,8 @@ export const CHECKER_FAQS: readonly { q: string; a: string }[] = [
     a: 'No. The camera stays on your device. Photos and video are never saved or uploaded. The check runs inside your browser.',
   },
   {
-    q: 'Will it work on a Mac and on Windows?',
-    a: 'Yes. Any modern desktop browser with a webcam is enough. The same page works on a Mac and on a Windows PC.',
+    q: 'Will it work on a Mac, on Windows, and on iPhone?',
+    a: 'Yes. A current browser with a webcam is enough on a Mac or a Windows PC. On an iPhone, open the same site in Safari and use the front camera. There is nothing to install.',
   },
   {
     q: 'How is this different from a sit up straight timer?',
@@ -213,6 +231,48 @@ export const MAC_FAQS: readonly { q: string; a: string }[] = [
   {
     q: 'Is DeskZen a medical device?',
     a: 'No. It is a wellness tool that helps you notice slouching. It does not diagnose or treat anything. If something hurts, talk with a health professional.',
+  },
+];
+
+export const IPHONE_FAQS: readonly { q: string; a: string }[] = [
+  {
+    q: 'Is there a posture checker for iPhone?',
+    a: 'Yes. DeskZen is a posture checker for iPhone that runs in Safari. There is nothing to download and no sign-up. Prop the phone at eye level and use the front camera.',
+  },
+  {
+    q: 'Is DeskZen a posture app for iPhone I have to install?',
+    a: 'No. It is a posture app for iPhone that stays in the browser. Open the site in Safari, choose Check my posture, and pick Sitting or Standing.',
+  },
+  {
+    q: 'Does the webcam posture check on iPhone use the front camera?',
+    a: 'Yes. The webcam posture check on iPhone uses the front camera, the one that faces you. The picture stays in memory on the phone and is never saved or uploaded.',
+  },
+  {
+    q: 'What does the check look at?',
+    a: 'Four checks, one cue at a time: Head, Shoulders, Sit tall (or Stand tall), and Distance. When all four pass, DeskZen saves your Zen. Live view then shows a score from 0 to 100.',
+  },
+  {
+    q: 'How far should I sit from the phone?',
+    a: 'Keep roughly the length of your arm between you and the phone. Sitting is about 20 to 32 inches. Standing is about 20 to 40 inches.',
+  },
+  {
+    q: 'Is DeskZen a medical device?',
+    a: 'No. DeskZen is a wellness tool. It does not diagnose or treat anything. If something hurts, talk with a health professional.',
+  },
+];
+
+export const LAPTOP_FAQS: readonly { q: string; a: string }[] = [
+  {
+    q: 'How should I sit with a laptop?',
+    a: 'Raise the screen to about eye level with a stand or books, use an external keyboard, and sit about as far away as your arm can reach, with your feet flat. Sit tall, with shoulders relaxed. It is a setup, not a stiff pose.',
+  },
+  {
+    q: 'What does laptop neck mean?',
+    a: 'Laptop neck is an everyday name for the forward head that shows up when a laptop screen sits too low. It is not a diagnosis. Raising the screen and taking breaks may help you sit taller.',
+  },
+  {
+    q: 'Can I check laptop posture without a download?',
+    a: 'Yes. DeskZen runs in the browser on a computer, and in iPhone Safari with the front camera. There is no download and no sign-up. The picture stays on your device.',
   },
 ];
 
@@ -286,7 +346,8 @@ export const ARTICLE_SEO: Record<
   | '/learn/afternoon-slump'
   | '/learn/slouch-detector-vs-sit-up-timer'
   | '/learn/stand-up-and-stretch-reminders'
-  | '/learn/private-posture-reminder',
+  | '/learn/private-posture-reminder'
+  | '/learn/laptop-posture',
   ArticleSeo
 > = {
   '/learn/stop-slouching-at-your-desk': {
@@ -321,6 +382,13 @@ export const ARTICLE_SEO: Record<
     published: '2026-11-23',
     modified: '2026-11-23',
     faqs: PRIVATE_POSTURE_FAQS,
+  },
+  '/learn/laptop-posture': {
+    headline: 'How to sit with a laptop',
+    crumb: 'Laptop posture',
+    published: '2026-12-16',
+    modified: '2026-12-16',
+    faqs: LAPTOP_FAQS,
   },
 };
 
@@ -387,11 +455,11 @@ export function jsonLd(path: PublicPath): Record<string, unknown> {
       description: meta.description,
       applicationCategory: 'HealthApplication',
       applicationSubCategory: 'Posture and break reminders',
-      operatingSystem: 'Web browser (Windows, macOS)',
-      browserRequirements: 'Requires a modern browser and a webcam.',
+      operatingSystem: 'Web browser (Windows, macOS, iOS)',
+      browserRequirements: 'Requires a browser and a webcam. On iPhone, use Safari and the front camera.',
       image: og.url,
       screenshot: [`${SITE_URL}/site/slouch-nudge.svg`, `${SITE_URL}/site/reminders.webp`, `${SITE_URL}/site/progress.webp`],
-      featureList: ['Webcam posture reminders', 'Sit up straight nudges', 'Break reminders', 'Stretch and eye breaks', 'Weekly progress tracker', 'Runs on your device'],
+      featureList: ['Webcam posture reminders', 'iPhone Safari with the front camera', 'Sit up straight nudges', 'Break reminders', 'Stretch and eye breaks', 'Weekly progress tracker', 'Runs on your device'],
       offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
       publisher: { '@id': org['@id'] },
     });
@@ -401,13 +469,33 @@ export function jsonLd(path: PublicPath): Record<string, unknown> {
       mainEntity: FAQS.map(({ q, a }) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
     });
   }
-  const landingFaqs: Partial<Record<PublicPath, readonly { q: string; a: string }[]>> = {
-    '/webcam-posture-checker': CHECKER_FAQS,
-    '/posture-reminder-mac-windows': MAC_FAQS,
+  const landingCopy: Partial<
+    Record<PublicPath, { faqs: readonly { q: string; a: string }[]; os: string; browser: string; features: string[]; crumb: string }>
+  > = {
+    '/webcam-posture-checker': {
+      faqs: CHECKER_FAQS,
+      os: 'Web browser (Windows, macOS, iOS)',
+      browser: 'Requires a current browser and a webcam. On iPhone, use Safari and the front camera. No download.',
+      features: ['Webcam posture checker', 'Slouch detector', 'iPhone Safari', 'No download', 'No sign-up', 'Camera stays on your device'],
+      crumb: 'Webcam posture checker',
+    },
+    '/posture-reminder-mac-windows': {
+      faqs: MAC_FAQS,
+      os: 'macOS, Windows',
+      browser: 'Requires a modern browser and a webcam. Also works in iPhone Safari. No download.',
+      features: ['Posture reminder for Mac', 'Posture reminder for Windows', 'Laptop webcam nudges', 'Break reminders', 'No install', 'Camera stays on your device'],
+      crumb: 'Posture reminder for Mac and Windows',
+    },
+    '/posture-checker-iphone': {
+      faqs: IPHONE_FAQS,
+      os: 'Web browser (iOS)',
+      browser: 'Requires Safari on iPhone and the front camera. No download.',
+      features: ['Posture checker for iPhone', 'Front camera in Safari', 'Sitting or standing', 'One cue at a time', 'Score from 0 to 100', 'Camera stays on your phone'],
+      crumb: 'Posture checker for iPhone',
+    },
   };
-  const landing = landingFaqs[path];
+  const landing = landingCopy[path];
   if (landing) {
-    const mac = path === '/posture-reminder-mac-windows';
     graph.push({
       '@type': 'SoftwareApplication',
       '@id': `${pageUrl(path)}#software`,
@@ -416,13 +504,11 @@ export function jsonLd(path: PublicPath): Record<string, unknown> {
       description: meta.description,
       applicationCategory: 'HealthApplication',
       applicationSubCategory: 'Posture and break reminders',
-      operatingSystem: mac ? 'macOS, Windows' : 'Web browser (Windows, macOS)',
-      browserRequirements: 'Requires a modern browser and a webcam. No download.',
+      operatingSystem: landing.os,
+      browserRequirements: landing.browser,
       image: og.url,
       screenshot: [`${SITE_URL}/site/slouch-nudge.svg`, `${SITE_URL}/site/reminders.webp`, `${SITE_URL}/site/progress.webp`],
-      featureList: mac
-        ? ['Posture reminder for Mac', 'Posture reminder for Windows', 'Laptop webcam nudges', 'Break reminders', 'No install', 'Camera stays on your device']
-        : ['Webcam posture checker', 'Slouch detector', 'No download', 'No sign-up', 'Break reminders', 'Camera stays on your device'],
+      featureList: landing.features,
       offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
       isAccessibleForFree: true,
       publisher: { '@id': org['@id'] },
@@ -430,14 +516,14 @@ export function jsonLd(path: PublicPath): Record<string, unknown> {
     graph.push({
       '@type': 'FAQPage',
       '@id': `${pageUrl(path)}#faq`,
-      mainEntity: landing.map(({ q, a }) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
+      mainEntity: landing.faqs.map(({ q, a }) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
     });
     graph.push({
       '@type': 'BreadcrumbList',
       '@id': `${pageUrl(path)}#breadcrumb`,
       itemListElement: [
         { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_URL}/` },
-        { '@type': 'ListItem', position: 2, name: mac ? 'Posture reminder for Mac and Windows' : 'Webcam posture checker', item: pageUrl(path) },
+        { '@type': 'ListItem', position: 2, name: landing.crumb, item: pageUrl(path) },
       ],
     });
   }

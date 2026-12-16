@@ -2,11 +2,12 @@ import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
+import { LaptopPosturePage } from './LaptopPosturePage';
 import { LearnIndexPage } from './LearnPages';
 import { PrivatePosturePage } from './PrivatePosturePage';
 import { SlouchTimerPage } from './SlouchTimerPage';
 import { StandStretchPage } from './StandStretchPage';
-import { ARTICLE_SEO, PAGE_META, PRIVATE_POSTURE_FAQS, SLOUCH_TIMER_FAQS, STAND_STRETCH_FAQS } from './seo';
+import { ARTICLE_SEO, LAPTOP_FAQS, PAGE_META, PRIVATE_POSTURE_FAQS, SLOUCH_TIMER_FAQS, STAND_STRETCH_FAQS } from './seo';
 
 function render(node: ReturnType<typeof createElement>): string {
   return renderToString(createElement(MemoryRouter, null, node)).replace(/<!-- -->/g, '').replace(/&#x27;|&rsquo;|&apos;|’/g, "'");
@@ -27,6 +28,7 @@ const articles = [
   { page: SlouchTimerPage, path: '/learn/slouch-detector-vs-sit-up-timer' as const, faqs: SLOUCH_TIMER_FAQS, phrases: ['slouch detector', 'posture timer', 'sit up straight reminder'] },
   { page: StandStretchPage, path: '/learn/stand-up-and-stretch-reminders' as const, faqs: STAND_STRETCH_FAQS, phrases: ['stand up reminder', 'stretch reminder', 'break reminder app'] },
   { page: PrivatePosturePage, path: '/learn/private-posture-reminder' as const, faqs: PRIVATE_POSTURE_FAQS, phrases: ['private posture app', 'webcam privacy', 'on-device posture'] },
+  { page: LaptopPosturePage, path: '/learn/laptop-posture' as const, faqs: LAPTOP_FAQS, phrases: ['laptop posture', 'laptop neck', 'how to sit with a laptop'] },
 ];
 
 describe('new Learn articles', () => {
@@ -73,6 +75,13 @@ describe('new Learn articles', () => {
       expect(count, article.path).toBeGreaterThanOrEqual(900);
       expect(count, article.path).toBeLessThanOrEqual(1450);
       for (const phrase of article.phrases) expect(html.toLowerCase(), article.path).toContain(phrase);
+      if (article.path === '/learn/laptop-posture') {
+        expect(html).toContain('https://www.osha.gov/etools/computer-workstations');
+        expect(html).toContain('https://ergo.human.cornell.edu/culaptoptips.html');
+        expect(html).toContain('https://ergo.human.cornell.edu/ergoguide.html');
+        expect(html).toContain('href="/posture-checker-iphone"');
+        expect(html).toContain('href="/webcam-posture-checker"');
+      }
       for (const { q, a } of article.faqs) {
         expect(html).toContain(q);
         expect(html).toContain(a);
