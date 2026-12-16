@@ -26,6 +26,18 @@
   --color-dock: rgb(15 23 42 / 0.72);
 }
 
+/* Set my Zen sizes itself from the stage, not the window, so a narrow pane stacks like a phone. */
+.zen-board {
+  container-type: inline-size;
+  container-name: zen;
+}
+
+@container zen (max-width: 599px) {
+  .zen-guide {
+    display: none;
+  }
+}
+
 .stage-glow {
   box-shadow: 0 0 40px rgb(5 150 105 / 0.35);
 }

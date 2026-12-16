@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import './block-live';
 import { traceStub, visionStub } from './vision-stub';
 
 test.beforeEach(async ({ page }, info) => {
@@ -149,7 +150,7 @@ test('Set my Zen buttons, Back, Retake, and Live view', async ({ page }, info) =
   await page.getByRole('switch', { name: /Voice/ }).click();
   await page.getByRole('button', { name: /HD/ }).click();
   await expect.poll(() => previewAlive(page)).toBe(true);
-  const take = page.getByRole('button', { name: 'Take picture' });
+  const take = page.getByRole('button', { name: 'Save my Zen' });
   await expect(take).toBeEnabled();
   await take.click();
   await take.click({ timeout: 1000 }).catch(() => {});
@@ -159,8 +160,8 @@ test('Set my Zen buttons, Back, Retake, and Live view', async ({ page }, info) =
   await expect(stepLabel(page, 1)).toBeVisible();
   await expect.poll(() => previewAlive(page)).toBe(true);
 
-  await expect(page.getByRole('button', { name: 'Take picture' })).toBeEnabled();
-  await page.getByRole('button', { name: 'Take picture' }).click();
+  await expect(page.getByRole('button', { name: 'Save my Zen' })).toBeEnabled();
+  await page.getByRole('button', { name: 'Save my Zen' }).click();
   await expect(stepLabel(page, 2)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Looks good' })).toBeEnabled({ timeout: 15_000 });
   await page.getByRole('button', { name: 'Looks good' }).click();
@@ -170,8 +171,8 @@ test('Set my Zen buttons, Back, Retake, and Live view', async ({ page }, info) =
   await expect(stepLabel(page, 1)).toBeVisible();
   await expect.poll(() => previewAlive(page)).toBe(true);
 
-  await expect(page.getByRole('button', { name: 'Take picture' })).toBeEnabled();
-  await page.getByRole('button', { name: 'Take picture' }).click();
+  await expect(page.getByRole('button', { name: 'Save my Zen' })).toBeEnabled();
+  await page.getByRole('button', { name: 'Save my Zen' }).click();
   await expect(stepLabel(page, 2)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Looks good' })).toBeEnabled({ timeout: 15_000 });
   await page.getByRole('button', { name: 'Looks good' }).click();
@@ -253,10 +254,16 @@ test('check chips stay on screen with the preview and Take picture', async ({ pa
   await page.getByRole('button', { name: /Turn on camera|Try again/ }).click();
   await expect(stepLabel(page, 1)).toBeVisible();
   await expect.poll(() => checksGreen(page)).toBe(true);
-  await expect(page.getByRole('button', { name: 'Take picture' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Save my Zen' })).toBeVisible();
+  await expect(page.getByRole('img', { name: /Live posture score/ })).toBeVisible();
+  if (info.project.name === 'desktop') {
+    await expect(page.getByRole('heading', { name: 'Posture guide' })).toBeVisible();
+    await expect(page.getByText('Feet flat on the floor')).toBeVisible();
+    await expect(page.getByText('Elbows near 90 degrees')).toBeVisible();
+  }
   const fit = await page.evaluate(() => {
     const chips = [...document.querySelectorAll('[role="listitem"]')].filter((node) => (node as HTMLElement).getBoundingClientRect().height > 0);
-    const button = [...document.querySelectorAll('button')].find((node) => (node.textContent ?? '').includes('Take picture')) as HTMLElement | undefined;
+    const button = [...document.querySelectorAll('button')].find((node) => (node.textContent ?? '').includes('Save my Zen')) as HTMLElement | undefined;
     const video = document.querySelector('video');
     const buttonBox = button?.getBoundingClientRect();
     const videoBox = video?.getBoundingClientRect();
