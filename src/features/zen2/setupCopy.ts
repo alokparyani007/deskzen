@@ -76,6 +76,15 @@ export function setupPoints(device: SetupDevice, mode: PoseMode): string[] {
   ];
 }
 
+/** Intrinsic size of the flat setup illustrations in public/setup. */
+export const SETUP_ART_WIDTH = 1152;
+export const SETUP_ART_HEIGHT = 864;
+
+export function setupArt(device: SetupDevice, mode: PoseMode): { avif: string; webp: string } {
+  const name = `${device}-${mode}`;
+  return { avif: `/setup/${name}.avif`, webp: `/setup/${name}.webp` };
+}
+
 export function setupSceneLabel(device: SetupDevice, mode: PoseMode): string {
   const pose = mode === 'stand' ? 'standing' : 'sitting';
   if (device === 'phone') {

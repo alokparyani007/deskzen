@@ -1,9 +1,10 @@
+import { statSync } from 'node:fs';
 import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { SetupScene } from './SetupScene';
 import { SetupStep } from './SetupStep';
-import type { SetupDevice } from './setupCopy';
+import { SETUP_ART_HEIGHT, SETUP_ART_WIDTH, setupArt, setupSceneLabel, type SetupDevice } from './setupCopy';
 import type { PoseMode } from './zenConfig';
 
 function html(device: SetupDevice, mode: PoseMode): string {
@@ -19,32 +20,33 @@ function html(device: SetupDevice, mode: PoseMode): string {
   );
 }
 
+const VARIANTS: Array<[SetupDevice, PoseMode]> = [
+  ['phone', 'sit'],
+  ['phone', 'stand'],
+  ['desktop', 'sit'],
+  ['desktop', 'stand'],
+];
+
 describe('setup step picture', () => {
-  it('renders the four illustrations with the marks for that device', () => {
-    const phoneSit = renderToString(createElement(SetupScene, { device: 'phone', mode: 'sit' }));
-    const phoneStand = renderToString(createElement(SetupScene, { device: 'phone', mode: 'stand' }));
-    const deskSit = renderToString(createElement(SetupScene, { device: 'desktop', mode: 'sit' }));
-    const deskStand = renderToString(createElement(SetupScene, { device: 'desktop', mode: 'stand' }));
-    for (const picture of [phoneSit, phoneStand, deskSit, deskStand]) {
-      expect(picture).toContain('<svg');
-      expect(picture).toContain('Eye level');
-      expect(picture).toContain('Arm');
+  it('renders the four flat illustrations with size, alt text, and a small file', () => {
+    for (const [device, mode] of VARIANTS) {
+      const picture = renderToString(createElement(SetupScene, { device, mode }));
+      const src = setupArt(device, mode);
+      expect(picture).toContain(`src="${src.webp}"`);
+      expect(picture).toContain(`srcSet="${src.avif}"`);
+      expect(picture).toContain(`width="${SETUP_ART_WIDTH}"`);
+      expect(picture).toContain(`height="${SETUP_ART_HEIGHT}"`);
+      expect(picture).toContain(`alt="${setupSceneLabel(device, mode).replaceAll("'", '&#x27;')}"`);
+      expect(picture).toContain(`data-setup-device="${device}"`);
+      expect(picture).toContain(`data-setup-mode="${mode}"`);
       expect(picture).not.toMatch(/[—–]/);
-      expect(picture).not.toMatch(/<img /);
+      expect(picture).not.toContain('<svg');
+      for (const file of [`public${src.webp}`, `public${src.avif}`]) {
+        const size = statSync(file).size;
+        expect(size).toBeGreaterThan(1_000);
+        expect(size).toBeLessThan(100_000);
+      }
     }
-    expect(phoneSit).toContain('data-setup-device="phone"');
-    expect(phoneSit).toContain('data-setup-mode="sit"');
-    expect(phoneSit).toContain('20 to 32 in');
-    expect(phoneSit).toContain('Front camera');
-    expect(phoneStand).toContain('data-setup-mode="stand"');
-    expect(phoneStand).toContain('20 to 40 in');
-    expect(deskSit).toContain('Webcam');
-    expect(deskSit).toContain('Elbows near 90');
-    expect(deskSit).toContain('Near 90');
-    expect(deskSit).toContain('Feet flat');
-    expect(deskSit).toContain('20 to 32 in');
-    expect(deskStand).toContain('20 to 40 in');
-    expect(deskStand).toContain('Feet flat');
   });
 
   it('puts the picture first and offers I\'m set and Don\'t show again', () => {

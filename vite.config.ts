@@ -118,7 +118,7 @@ export default defineConfig(({ isSsrBuild }) => ({
           ],
         },
         workbox: {
-          globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2,webp}'],
+          globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2,webp,avif}'],
           // App routes open the plain shell, never the prerendered homepage.
           navigateFallback: 'app.html',
           // Only real app screens use the shell. Public pages and unknown URLs hit the network (404.html for misses).
