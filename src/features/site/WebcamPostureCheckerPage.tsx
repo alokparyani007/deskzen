@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { PAGE_ART } from './pageArt';
 import { GuidePage, ProductFigure } from './GuidePage';
 import { CHECKER_FAQS } from './seo';
-import { DeskSetupDiagram } from './setupDiagrams';
+import { DeskSitDiagram, DeskStandDiagram } from './setupDiagrams';
 import { siteFocus } from './SiteChrome';
 
 export function WebcamPostureCheckerPage() {
@@ -77,11 +77,14 @@ export function WebcamPostureCheckerPage() {
       </p>
 
       <h2 id="desk-setup">A simple setup before the first check</h2>
-      <DeskSetupDiagram />
+      <h3>Sitting</h3>
+      <DeskSitDiagram />
+      <h3>Standing</h3>
+      <DeskStandDiagram />
       <p>
-        The drawing is the setup to copy. The webcam sits on the top edge of the screen, the top of the screen is about
-        at eye level, and you sit about an arm&apos;s length away. Elbows stay near a right angle, and both feet are
-        flat. More on raising a laptop is in the{' '}
+        The drawings are the setup to copy. The webcam sits on the top of the screen, the top of the screen is about
+        at eye level, and you stay about an arm&apos;s length away. Elbows stay near a right angle when you sit, and
+        both feet are flat. More on raising a laptop is in the{' '}
         <Link to="/learn/laptop-posture" className={`rounded font-semibold text-outline underline underline-offset-2 hover:text-white ${siteFocus}`}>
           laptop posture guide
         </Link>

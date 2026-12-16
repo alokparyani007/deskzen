@@ -29,8 +29,13 @@ describe('keyword landing pages', () => {
     expect(html).toContain('href="/posture-reminder-mac-windows"');
     expect(html).toContain('href="/learn/stop-slouching-at-your-desk"');
     expect(html).toContain('id="desk-setup"');
-    expect(html).toContain('>Webcam<');
+    expect(html).toContain('/site/setup/desk-sit.webp');
+    expect(html).toContain('/site/setup/desk-stand.avif');
+    expect(html).toContain('width="1152"');
+    expect(html).toContain('height="864"');
+    expect(html).toContain('loading="lazy"');
     expect(html).toContain('20 to 32');
+    expect(html).toContain('20 to 40');
     expect(html).toContain('iPhone');
     expect(html).toContain('wellness tool, not a medical device');
     expect(html).not.toContain('/site/hero-maya.webp');
@@ -78,7 +83,11 @@ describe('keyword landing pages', () => {
     expect(html).toContain('How to set up your iPhone');
     expect(html).toContain('20 to 32');
     expect(html).toContain('20 to 40');
-    expect(html).toContain('Front camera');
+    expect(html).toContain('/site/setup/phone-sit.webp');
+    expect(html).toContain('/site/setup/phone-stand.avif');
+    expect(html).toContain('width="1152"');
+    expect(html).toContain('height="864"');
+    expect(html).toContain('loading="lazy"');
     expect(html).toContain('>Check my posture<');
     expect(html).toContain('href="/set-my-zen"');
     expect(html).toContain('never saved or uploaded');
