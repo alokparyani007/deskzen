@@ -159,6 +159,7 @@ export function LoginPage() {
             <Link to="/" className={`inline-flex min-h-11 items-center rounded hover:text-white ${siteFocus}`}>Home</Link>
             <Link to="/webcam-posture-checker" className={`inline-flex min-h-11 items-center rounded hover:text-white ${siteFocus}`}>Webcam posture checker</Link>
             <Link to="/posture-reminder-mac-windows" className={`inline-flex min-h-11 items-center rounded hover:text-white ${siteFocus}`}>Posture reminder for Mac and Windows</Link>
+            <Link to="/posture-checker-iphone" className={`inline-flex min-h-11 items-center rounded hover:text-white ${siteFocus}`}>iPhone posture checker</Link>
             <Link to="/learn" className={`inline-flex min-h-11 items-center rounded hover:text-white ${siteFocus}`}>Learn</Link>
             <Link to="/privacy" className={`inline-flex min-h-11 items-center rounded hover:text-white ${siteFocus}`}>Privacy</Link>
             <Link to="/terms" className={`inline-flex min-h-11 items-center rounded hover:text-white ${siteFocus}`}>Terms</Link>

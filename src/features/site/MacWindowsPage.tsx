@@ -58,7 +58,7 @@ export function MacWindowsPage() {
 
       <h2>How to start on this computer</h2>
       <ol>
-        <li>Use Chrome, Edge, Safari, or another current browser. Phones are not the focus. A laptop camera sees your desk posture more steadily.</li>
+        <li>Use Chrome, Edge, Safari, or another current browser. A laptop camera sees your desk posture more steadily. The same check also works in iPhone Safari, with the front camera.</li>
         <li>Allow the camera when the browser asks. The picture is checked on this device and is never uploaded.</li>
         <li>Choose Set my Zen and sit your best for about 30 seconds. No sign-up.</li>
         <li>Leave the tab open while you work. Pause the camera any time from the on-screen control.</li>
@@ -73,7 +73,12 @@ export function MacWindowsPage() {
         <Link to="/webcam-posture-checker" className={linkClass}>
           free webcam posture checker
         </Link>{' '}
-        page walks through the slouch nudge, privacy, and the difference between a camera check and a sit-up timer.
+        page walks through the slouch nudge, privacy, and the difference between a camera check and a sit-up timer. On an
+        iPhone, the{' '}
+        <Link to="/posture-checker-iphone" className={linkClass}>
+          posture checker for iPhone
+        </Link>{' '}
+        uses Safari and the front camera.
       </p>
 
       <h2>Mac and Windows, without two installs</h2>

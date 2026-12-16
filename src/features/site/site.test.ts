@@ -10,6 +10,8 @@ import { AfternoonSlumpPage, LearnIndexPage, StopSlouchingPage } from './LearnPa
 import { PrivatePosturePage } from './PrivatePosturePage';
 import { SlouchTimerPage } from './SlouchTimerPage';
 import { StandStretchPage } from './StandStretchPage';
+import { IphonePosturePage } from './IphonePosturePage';
+import { LaptopPosturePage } from './LaptopPosturePage';
 import { MacWindowsPage } from './MacWindowsPage';
 import { PrivacyPolicyPage, TermsPage } from './LegalPage';
 import { SiteHome } from './SiteHome';
@@ -99,7 +101,7 @@ describe('public site', () => {
   });
 
   it('does not client-side route from public pages into the app', () => {
-    for (const page of [SiteHome, LoginPage, PrivacyPolicyPage, TermsPage, AboutPage, ContactPage, LearnIndexPage, StopSlouchingPage, AfternoonSlumpPage, SlouchTimerPage, StandStretchPage, PrivatePosturePage, WebcamPostureCheckerPage, MacWindowsPage]) {
+    for (const page of [SiteHome, LoginPage, PrivacyPolicyPage, TermsPage, AboutPage, ContactPage, LearnIndexPage, StopSlouchingPage, AfternoonSlumpPage, SlouchTimerPage, StandStretchPage, PrivatePosturePage, WebcamPostureCheckerPage, MacWindowsPage, IphonePosturePage, LaptopPosturePage]) {
       const html = render(createElement(page));
       const hrefs = [...html.matchAll(/href="([^"]+)"[^>]*data-discover="true"|data-discover="true"[^>]*href="([^"]+)"/g)].map(
         (match) => match[1] ?? match[2] ?? '',
@@ -169,6 +171,8 @@ describe('search and AI crawler readiness', () => {
   it('publishes WebApplication, Organization and FAQPage structured data', () => {
     const ld = JSON.stringify(jsonLd('/'));
     expect(ld).toContain('"WebApplication"');
+    expect(ld).toContain('Web browser (Windows, macOS, iOS)');
+    expect(ld).not.toContain('modern desktop browser');
     expect(ld).toContain('"price":"0"');
     expect(ld).toContain('"priceCurrency":"USD"');
     expect(ld).toContain('"Organization"');
@@ -251,6 +255,9 @@ describe('search and AI crawler readiness', () => {
     expect(committed).toContain('https://www.deskzenapp.com/learn/slouch-detector-vs-sit-up-timer');
     expect(committed).toContain('https://www.deskzenapp.com/learn/stand-up-and-stretch-reminders');
     expect(committed).toContain('https://www.deskzenapp.com/learn/private-posture-reminder');
+    expect(committed).toContain('https://www.deskzenapp.com/posture-checker-iphone');
+    expect(committed).toContain('https://www.deskzenapp.com/learn/laptop-posture');
+    expect(committed).toContain('<lastmod>2026-12-16</lastmod>');
     expect(committed).not.toContain('<lastmod>2026-11-09</lastmod>');
     const homeHtml = readFileSync('index.html', 'utf8');
     expect(committed).toContain('https://www.deskzenapp.com/about');

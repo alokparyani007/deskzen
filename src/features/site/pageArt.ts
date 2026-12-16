@@ -65,6 +65,13 @@ export const PAGE_ART = {
     alt: 'Illustration of a woman at a laptop with a shield, and the words On this device and Nothing uploaded.',
     caption: 'A drawing, not a photo. The check stays on the laptop.',
   },
+  '/learn/laptop-posture': {
+    src: '/site/og/laptop-posture.png',
+    width: 1200,
+    height: 630,
+    alt: 'Illustration of a woman at a raised laptop, screen near eye level, with an external keyboard and a green outline.',
+    caption: 'Raise the laptop screen, then type on a separate keyboard. The drawing is not a photo.',
+  },
   '/webcam-posture-checker': {
     src: '/site/og/webcam-checker.png',
     width: 1200,
@@ -78,6 +85,13 @@ export const PAGE_ART = {
     height: 630,
     alt: 'Illustration of a woman between two laptops, with the same posture reminder on each screen.',
     caption: 'The same browser reminder on two laptops. Nothing to install on either one.',
+  },
+  '/posture-checker-iphone': {
+    src: '/site/og/iphone-checker.png',
+    width: 1200,
+    height: 630,
+    alt: 'Illustration of a woman beside a phone propped at eye level, with a green outline and the words Front camera.',
+    caption: 'A drawing of the iPhone check. The camera picture stays on the phone.',
   },
 } as const satisfies Record<string, PageArt>;
 

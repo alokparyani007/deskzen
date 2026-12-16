@@ -9,6 +9,8 @@ import { AfternoonSlumpPage, LearnIndexPage, StopSlouchingPage } from './feature
 import { PrivatePosturePage } from './features/site/PrivatePosturePage';
 import { SlouchTimerPage } from './features/site/SlouchTimerPage';
 import { StandStretchPage } from './features/site/StandStretchPage';
+import { IphonePosturePage } from './features/site/IphonePosturePage';
+import { LaptopPosturePage } from './features/site/LaptopPosturePage';
 import { MacWindowsPage } from './features/site/MacWindowsPage';
 import { NotFoundPage } from './features/site/NotFoundPage';
 import { PrivacyPolicyPage, TermsPage } from './features/site/LegalPage';
@@ -32,8 +34,10 @@ const pages: Record<PublicPath, ComponentType> = {
   '/learn/slouch-detector-vs-sit-up-timer': SlouchTimerPage,
   '/learn/stand-up-and-stretch-reminders': StandStretchPage,
   '/learn/private-posture-reminder': PrivatePosturePage,
+  '/learn/laptop-posture': LaptopPosturePage,
   '/webcam-posture-checker': WebcamPostureCheckerPage,
   '/posture-reminder-mac-windows': MacWindowsPage,
+  '/posture-checker-iphone': IphonePosturePage,
 };
 
 export const PRERENDER_PATHS = Object.keys(pages) as PublicPath[];
