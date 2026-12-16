@@ -104,6 +104,8 @@ export function ZenFlowV2() {
   const [params, setParams] = useSearchParams();
   const mode: PoseMode = params.get('pose') === 'stand' ? 'stand' : 'sit';
   const from = params.get('from');
+  /** Homepage "Check my posture" skips the setup card and opens the camera. */
+  const directCheck = params.get('check') === '1';
   const session = useAuthSession();
   const debugOn = params.get('debug') === '1';
   const backTo = printReturnPath(params.get('from'));
@@ -168,6 +170,12 @@ export function ZenFlowV2() {
     trackUsage('zen_started');
     void prefetchVisionFiles();
   }, []);
+  const armedCamera = useRef(false);
+  useEffect(() => {
+    if (!directCheck || armedCamera.current) return;
+    armedCamera.current = true;
+    void camera.start();
+  }, [directCheck, camera]);
   useEffect(() => {
     const apply = () => setViewportH(window.innerHeight);
     window.addEventListener('resize', apply);
@@ -421,7 +429,7 @@ export function ZenFlowV2() {
     setParams(copy, { replace: true });
   };
 
-  if (!live) {
+  if (!live && !directCheck) {
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-stage p-6">
         <div className="rounded-3xl border border-white/10 bg-[#0f261d] text-white shadow-2xl">
@@ -570,7 +578,7 @@ export function ZenFlowV2() {
               light
               tone="good"
               title="Great posture. Zen saved."
-              helper="Live view will guide you back."
+              helper={directCheck ? 'Check again tomorrow. Beat your score.' : 'Live view will guide you back.'}
               aside={
                 <p className="inline-flex items-center gap-2 text-sm text-ink-muted">
                   <Shield className="size-4 shrink-0" aria-hidden="true" />
@@ -613,6 +621,16 @@ export function ZenFlowV2() {
               <>
                 {step === 'snap' ? (
                   <SnapOverlay countdown={count} videoWidth={landmarks?.videoWidth || camera.resolution?.width || 1280} videoHeight={landmarks?.videoHeight || camera.resolution?.height || 720} viewWidth={stage.width} viewHeight={stage.height} dots={dotsFrom(landmarks)} />
+                ) : null}
+                {directCheck && !live ? (
+                  <p className="absolute left-1/2 top-3 z-20 flex -translate-x-1/2 items-center gap-2 rounded-full bg-white/95 px-3 py-1.5 text-sm font-semibold text-ink shadow-sm">
+                    Allow the camera. Nothing is saved.
+                    {camera.status === 'denied' || camera.status === 'unavailable' ? (
+                      <button type="button" className="rounded-full bg-brand px-3 py-1 text-xs text-white" onClick={() => void camera.start()}>
+                        Try again
+                      </button>
+                    ) : null}
+                  </p>
                 ) : null}
                 {step === 'fit' && draft ? (
                   <OutlineSvg

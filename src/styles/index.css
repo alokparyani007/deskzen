@@ -430,6 +430,74 @@ h3 {
   animation: spark-once 0.7s ease-out 1;
 }
 
+/* Homepage score demo. Fills from needs-work amber to a passing emerald score. */
+.home-score-arc {
+  stroke-dasharray: 314;
+  stroke-dashoffset: 119;
+  animation: home-score-arc 2.8s ease-in-out forwards;
+}
+
+.home-score-good {
+  opacity: 0;
+  animation: home-score-good 2.6s ease-in-out forwards;
+}
+
+.home-score-work {
+  animation: home-score-work 2.6s ease-in-out forwards;
+}
+
+.home-score-distance {
+  animation: home-score-distance 2.6s ease-in-out forwards;
+}
+
+@keyframes home-score-arc {
+  0%,
+  28% {
+    stroke: #f59e0b;
+    stroke-dashoffset: 119;
+  }
+  100% {
+    stroke: #059669;
+    stroke-dashoffset: 38;
+  }
+}
+
+@keyframes home-score-work {
+  0%,
+  32% {
+    opacity: 1;
+  }
+  68%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes home-score-good {
+  0%,
+  32% {
+    opacity: 0;
+  }
+  68%,
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes home-score-distance {
+  0%,
+  32% {
+    background: #fffbeb;
+    color: #0f172a;
+    border-color: #f59e0b;
+  }
+  100% {
+    background: #059669;
+    color: #fff;
+    border-color: #059669;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
