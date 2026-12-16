@@ -49,6 +49,10 @@ describe('public site', () => {
     expect(html).toContain('Save your Zen');
     expect(html).toContain('What we check');
     expect(html).toContain('OSHA, Cornell, and ANSI/HFES');
+    expect(html).toContain('Woman sitting tall at her desk while DeskZen checks her posture through the webcam');
+    expect(html).toContain('/site/hero-posture-score.avif');
+    expect(html).toMatch(/fetchpriority="high"|fetchPriority="high"/);
+    expect(html).toContain('loading="eager"');
     expect(html).toContain('Head');
     expect(html).toContain('Shoulders');
     expect(html).toContain('Sit tall');
