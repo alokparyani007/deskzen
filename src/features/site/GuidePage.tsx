@@ -40,11 +40,11 @@ export function ProductFigure({
   );
 }
 
-function SetZenBlock() {
+function SetZenBlock({ label }: { label: string }) {
   return (
     <div className="mt-6">
       <a href="/set-my-zen" className={setZenClass}>
-        Set my Zen
+        {label}
       </a>
       <p className="mt-3 text-sm text-white/70">No sign-up. No download. Your camera stays on your device.</p>
     </div>
@@ -111,6 +111,7 @@ export function GuidePage({
   title,
   lede,
   faqs,
+  actionLabel = 'Set my Zen',
   children,
 }: {
   path: PublicPath;
@@ -118,6 +119,8 @@ export function GuidePage({
   title: string;
   lede: string;
   faqs: readonly { q: string; a: string }[];
+  /** Guest call to action. It always opens Set my Zen. */
+  actionLabel?: string;
   children: ReactNode;
 }) {
   useEffect(() => {
@@ -127,17 +130,23 @@ export function GuidePage({
   return (
     <SitePage headerAction={false}>
       <article className="mx-auto max-w-3xl px-5 pb-16 pt-4 sm:px-8 sm:pt-8">
-        <p className="text-sm font-semibold text-print">
-          <Link to="/" className={`rounded ${siteFocus}`}>
-            Home
-          </Link>
-          <span aria-hidden="true"> / </span>
-          {crumb}
-        </p>
+        <nav aria-label="Breadcrumb" className="text-sm font-semibold text-print">
+          <ol className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <li>
+              <Link to="/" className={`rounded ${siteFocus}`}>
+                Home
+              </Link>
+            </li>
+            <li aria-hidden="true">/</li>
+            <li aria-current="page" className="font-medium text-white/80">
+              {crumb}
+            </li>
+          </ol>
+        </nav>
         <h1 className="mt-3 text-4xl font-bold tracking-tight text-white sm:text-5xl">{title}</h1>
         <p className="mt-4 text-lg leading-8 text-white/80">{lede}</p>
-        <SetZenBlock />
-        <div className="mt-10 space-y-4 text-base leading-7 text-white/80 [&_h2]:pt-6 [&_h2]:text-2xl [&_h2]:font-semibold [&_h2]:text-white [&_ol]:list-decimal [&_ol]:space-y-2 [&_ol]:pl-5 [&_ul]:list-disc [&_ul]:space-y-2 [&_ul]:pl-5">
+        <SetZenBlock label={actionLabel} />
+        <div className="mt-10 space-y-4 text-base leading-7 text-white/80 [&_h2]:pt-6 [&_h2]:text-2xl [&_h2]:font-semibold [&_h2]:text-white [&_h3]:pt-2 [&_h3]:text-xl [&_h3]:font-semibold [&_h3]:text-white [&_ol]:list-decimal [&_ol]:space-y-2 [&_ol]:pl-5 [&_ul]:list-disc [&_ul]:space-y-2 [&_ul]:pl-5">
           {children}
         </div>
         <FaqList items={faqs} />
@@ -145,7 +154,7 @@ export function GuidePage({
         <div className="mt-12 rounded-3xl border border-outline/40 bg-print/[0.06] px-6 py-8 text-center">
           <h2 className="text-2xl font-semibold text-white">Ready when you are</h2>
           <p className="mx-auto mt-2 max-w-md text-white/75">Set your Zen once. About 30 seconds, then you are back to work.</p>
-          <SetZenBlock />
+          <SetZenBlock label={actionLabel} />
         </div>
         <p className="mt-8 text-sm text-outline/80">DeskZen is a wellness tool, not a medical device.</p>
       </article>

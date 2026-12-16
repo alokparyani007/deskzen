@@ -2,6 +2,7 @@ import type { PublicPath } from './seo';
 
 export const WEBCAM_CHECKER_PATH = '/webcam-posture-checker' as const satisfies PublicPath;
 export const MAC_WINDOWS_PATH = '/posture-reminder-mac-windows' as const satisfies PublicPath;
+export const IPHONE_CHECKER_PATH = '/posture-checker-iphone' as const satisfies PublicPath;
 
 export const GUIDE_LINKS: readonly { href: PublicPath; title: string; text: string }[] = [
   {
@@ -13,6 +14,11 @@ export const GUIDE_LINKS: readonly { href: PublicPath; title: string; text: stri
     href: MAC_WINDOWS_PATH,
     title: 'Posture reminder for Mac and Windows',
     text: 'The same laptop reminder on a Mac or a Windows PC. Nothing to install.',
+  },
+  {
+    href: IPHONE_CHECKER_PATH,
+    title: 'iPhone posture checker',
+    text: 'An iPhone posture check in Safari, using the front camera. Nothing to install.',
   },
   {
     href: '/learn/stop-slouching-at-your-desk',

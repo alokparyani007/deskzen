@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { PAGE_ART } from './pageArt';
 import { GuidePage, ProductFigure } from './GuidePage';
 import { CHECKER_FAQS } from './seo';
+import { DeskSitDiagram, DeskStandDiagram } from './setupDiagrams';
 import { siteFocus } from './SiteChrome';
 
 export function WebcamPostureCheckerPage() {
@@ -22,7 +23,7 @@ export function WebcamPostureCheckerPage() {
       <ol>
         <li>Set your Zen. Sit tall and comfortable for a few seconds while DeskZen learns your outline.</li>
         <li>Leave the tab open on your laptop and get on with the work in front of you.</li>
-        <li>Get a nudge when you slouch. Sit tall when you can, then keep going. There is no score to chase in the moment.</li>
+        <li>Get a nudge when you slouch. Live view shows a score from 0 to 100, with one cue at a time.</li>
       </ol>
       <p>
         It is a sit up straight reminder that watches you, not a clock. A timer can ring while you are already sitting
@@ -47,8 +48,12 @@ export function WebcamPostureCheckerPage() {
       </p>
       <p>
         There is nothing to install. Chrome, Edge, Safari, or Firefox on a laptop is enough, plus the webcam you already
-        have. Choose Set my Zen and you are in the guest flow: no sign-up, no credit card, and no extra program running
-        in the menu bar. An account is optional later, if you want one.
+        have. On an iPhone, Safari and the front camera are enough. The{' '}
+        <Link to="/posture-checker-iphone" className={`rounded font-semibold text-outline underline underline-offset-2 hover:text-white ${siteFocus}`}>
+          posture checker for iPhone
+        </Link>{' '}
+        shows how to prop the phone. Choose Set my Zen and you are in the guest flow: no sign-up, no credit card, and no
+        extra program running in the menu bar. An account is optional later, if you want one.
       </p>
       <p>
         The same page works on a Mac and on a Windows PC. If you use both, open{' '}
@@ -71,11 +76,24 @@ export function WebcamPostureCheckerPage() {
         from the posture check. Use the ones you want, and quiet hours keep the tips silent when you need to focus.
       </p>
 
-      <h2>A simple setup before the first check</h2>
+      <h2 id="desk-setup">A simple setup before the first check</h2>
+      <h3>Sitting</h3>
+      <DeskSitDiagram />
+      <h3>Standing</h3>
+      <DeskStandDiagram />
+      <p>
+        The drawings are the setup to copy. The webcam sits on the top of the screen, the top of the screen is about
+        at eye level, and you stay about an arm&apos;s length away. Elbows stay near a right angle when you sit, and
+        both feet are flat. More on raising a laptop is in the{' '}
+        <Link to="/learn/laptop-posture" className={`rounded font-semibold text-outline underline underline-offset-2 hover:text-white ${siteFocus}`}>
+          laptop posture guide
+        </Link>
+        .
+      </p>
       <ul>
-        <li>Put the webcam near eye level. A short stack of books under a laptop, or an external camera on the monitor, is enough.</li>
-        <li>Sit about an arm&apos;s length from the screen, roughly 20 to 28 inches, so you are not craning forward to read.</li>
-        <li>Plant both feet and let the chair support your back. The goal is a shape you can keep, not a stiff pose.</li>
+        <li>Put the webcam at the top of the screen. A short stack of books under a laptop, or an external camera on the monitor, is enough.</li>
+        <li>Sit about an arm&apos;s length from the screen, about 20 to 32 inches, so you are not craning forward to read. Standing is about 20 to 40 inches, with the screen still at eye level.</li>
+        <li>Keep your elbows near a right angle and plant both feet. Let the chair support your back. The goal is a shape you can keep, not a stiff pose.</li>
         <li>Set your Zen in that shape. It takes about 30 seconds. Then leave Live view open while you work.</li>
       </ul>
       <p>
