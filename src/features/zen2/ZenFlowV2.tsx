@@ -37,7 +37,7 @@ import { CuePill, PostureScore } from './PostureScore';
 import { PostureGuide } from './PostureGuide';
 import { postureNeedsWarning, ratePosture } from './postureRate';
 import { SetupStep } from './SetupStep';
-import { DESKTOP_CAMERA_TIP, detectSetupDevice, dismissSetup, phoneLiveCue, readSetupStorage, setupDismissed } from './setupCopy';
+import { DESKTOP_CAMERA_TIP, detectSetupDevice, dismissSetup, initialZenStep, phoneLiveCue, readSetupStorage, setupDismissed } from './setupCopy';
 import {
   activeTip,
   baselineFromMeasures,
@@ -114,7 +114,7 @@ export function ZenFlowV2() {
   const camera = useCamera();
   const { activeProfileId, save: saveSitBaseline, saveStanding: saveStandBaseline } = useBaseline();
   const live = camera.status === 'live';
-  const [step, setStepState] = useState<Step>(() => (setupDismissed(readSetupStorage()) ? 'snap' : 'setup'));
+  const [step, setStepState] = useState<Step>(() => initialZenStep(directCheck, setupDismissed(readSetupStorage())));
   const [setupDevice, setSetupDevice] = useState(detectSetupDevice);
   const setStep = (next: Step) => {
     const apply = () => setStepState(next);
@@ -147,6 +147,7 @@ export function ZenFlowV2() {
   const goodRef = useRef<PoseBaseline[]>([]);
   const goodFramesRef = useRef<Landmarks[]>([]);
   const locking = useRef(false);
+  const armedCamera = useRef(false);
   const stage = useStageBox();
   const narrow = useNarrowPhone();
   const warm = useVisionWarm();
@@ -173,7 +174,6 @@ export function ZenFlowV2() {
     trackUsage('zen_started');
     void prefetchVisionFiles();
   }, []);
-  const armedCamera = useRef(false);
   useEffect(() => {
     if (!directCheck || armedCamera.current) return;
     armedCamera.current = true;

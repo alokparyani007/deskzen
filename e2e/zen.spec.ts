@@ -335,6 +335,14 @@ async function showSetup(page: Page) {
   });
 }
 
+test('a homepage check skips the setup card', async ({ page }, info) => {
+  test.skip(info.project.name === 'webkit-iphone', 'WebKit cannot replace the native camera on this host');
+  await showSetup(page);
+  await page.goto('/set-my-zen?check=1&pose=sit&from=home');
+  await expect(stepLabel(page, 1)).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Place your/ })).toHaveCount(0);
+});
+
 test('phone setup pictures for sitting and standing', async ({ page }, info) => {
   test.skip(info.project.name !== 'iphone', 'Phone pictures are checked on the iPhone viewport');
   await showSetup(page);

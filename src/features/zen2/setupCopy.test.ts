@@ -7,6 +7,7 @@ import {
   SETUP_DISMISS_KEY,
   dismissSetup,
   distanceCueTitle,
+  initialZenStep,
   phoneLiveCue,
   resolveSetupDevice,
   setupDismissed,
@@ -39,6 +40,13 @@ describe('camera setup step', () => {
     expect(storage.getItem(SETUP_DISMISS_KEY)).toBe('1');
     expect(setupDismissed(storage)).toBe(true);
     expect([...memory.keys()]).toEqual([SETUP_DISMISS_KEY]);
+  });
+
+  it('skips the setup card for a homepage check and shows it for a normal visit', () => {
+    expect(initialZenStep(true, false)).toBe('snap');
+    expect(initialZenStep(true, true)).toBe('snap');
+    expect(initialZenStep(false, true)).toBe('snap');
+    expect(initialZenStep(false, false)).toBe('setup');
   });
 
   it('picks a phone picture for a narrow screen, a coarse pointer, or iOS', () => {

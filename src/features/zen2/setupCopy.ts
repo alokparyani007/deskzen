@@ -20,6 +20,11 @@ export function setupDismissed(storage: Pick<Storage, 'getItem'> | null): boolea
   return storage?.getItem(SETUP_DISMISS_KEY) === '1';
 }
 
+/** Homepage `?check=1` skips the setup card. A normal visit shows it unless the person dismissed it. */
+export function initialZenStep(directCheck: boolean, dismissed: boolean): 'setup' | 'snap' {
+  return directCheck || dismissed ? 'snap' : 'setup';
+}
+
 export function dismissSetup(storage: Pick<Storage, 'setItem'>): void {
   storage.setItem(SETUP_DISMISS_KEY, '1');
 }
