@@ -42,11 +42,11 @@ export function CuePill({ text, band }: { text: string; band: RateBand }) {
   const amber = band !== 'good';
   return (
     <p
-      className={`mx-auto flex max-w-full items-center justify-center gap-2 rounded-full px-3 py-1.5 text-center text-sm font-semibold ${amber ? 'bg-glow-tint text-ink' : 'bg-brand-tint text-brand'}`}
+      className={`mx-auto flex max-w-full items-center justify-center gap-2 rounded-3xl px-3 py-2 text-center text-sm font-semibold leading-snug ${amber ? 'bg-glow-tint text-ink' : 'bg-brand-tint text-brand'}`}
       aria-live="polite"
     >
       <span className={`size-2 shrink-0 rounded-full ${amber ? 'bg-glow' : 'bg-print'}`} aria-hidden="true" />
-      <span className="truncate">{text}</span>
+      <span className="min-w-0 text-pretty">{text}</span>
     </p>
   );
 }

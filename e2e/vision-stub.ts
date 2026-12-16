@@ -21,6 +21,16 @@ function frame(width, height) {
   const w = width > 0 ? width : 1280;
   const h = height > 0 ? height : 720;
   const kind = (globalThis.__pose || 'good');
+  if (kind === 'none') {
+    return {
+      timestampMs: performance.now(),
+      videoWidth: w,
+      videoHeight: h,
+      faceCount: 0,
+      faceAmbiguous: false,
+      poseCount: 0,
+    };
+  }
   const pose = layout(w, h, kind);
   return {
     timestampMs: performance.now(),

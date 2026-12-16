@@ -15,6 +15,8 @@ export function ZenStage({
   footer,
   lockScroll,
   appearance,
+  covered,
+  overlay,
   children,
 }: {
   center: ReactNode;
@@ -33,10 +35,15 @@ export function ZenStage({
   lockScroll?: boolean;
   /** Light cards for Set my Zen. Live view keeps the dark stage. */
   appearance?: 'dark' | 'light';
+  /** A full-screen step is covering the stage. Keep the camera mounted, but skip it for keyboard and readers. */
+  covered?: boolean;
+  /** Drawn above the stage and left active while the rest is covered. */
+  overlay?: ReactNode;
   children: ReactNode;
 }) {
   const camera = useCamera();
   const light = appearance === 'light';
+  const hide = covered ? true : undefined;
   const control = light
     ? 'inline-flex h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full border border-black/10 bg-white px-2 text-xs font-semibold text-ink shadow-sm'
     : 'inline-flex h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full border border-white/15 bg-slate-900/70 px-2 text-xs font-semibold text-white backdrop-blur-md';
@@ -48,7 +55,7 @@ export function ZenStage({
     : 'flex size-10 items-center justify-center rounded-full border border-white/15 bg-slate-900/70 backdrop-blur-md';
   return (
     <div className={`fixed inset-0 z-50 flex h-dvh flex-col overflow-hidden ${light ? 'bg-brand-tint text-ink' : 'bg-stage text-white'} ${footer ? '' : 'max-[599px]:overflow-y-auto'}`}>
-      <header className={`flex h-16 shrink-0 items-center gap-3 px-4 max-[599px]:hidden ${light ? 'border-b border-black/5 bg-white/80' : ''}`}>
+      <header inert={hide} className={`flex h-16 shrink-0 items-center gap-3 px-4 max-[599px]:hidden ${light ? 'border-b border-black/5 bg-white/80' : ''}`}>
         <Logo tone={light ? 'default' : 'onBrand'} />
         <div className="flex min-w-0 flex-1 items-center justify-center">{center}</div>
         <div className="flex shrink-0 items-center gap-2">
@@ -85,7 +92,7 @@ export function ZenStage({
           </button>
         </div>
       </header>
-      <header className={`sticky top-0 z-20 hidden shrink-0 flex-col gap-2 border-b px-3 py-2 max-[599px]:flex ${light ? 'border-black/5 bg-white/90' : 'border-white/10 bg-stage'}`}>
+      <header inert={hide} className={`sticky top-0 z-20 hidden shrink-0 flex-col gap-2 border-b px-3 py-2 max-[599px]:flex ${light ? 'border-black/5 bg-white/90' : 'border-white/10 bg-stage'}`}>
         <div className="flex items-center gap-2">
           <Logo tone={light ? 'default' : 'onBrand'} className="shrink-0" />
           <div className="flex min-w-0 flex-1 items-center justify-end">{center}</div>
@@ -115,10 +122,11 @@ export function ZenStage({
           </button>
         </div>
       </header>
-      {footer ? <div className={`flex min-h-0 flex-1 flex-col overflow-hidden ${lockScroll ? '' : 'max-[599px]:overflow-y-auto'}`}>{children}</div> : children}
-      {footer}
+      {footer ? <div inert={hide} className={`flex min-h-0 flex-1 flex-col overflow-hidden ${lockScroll ? '' : 'max-[599px]:overflow-y-auto'}`}>{children}</div> : children}
+      {footer ? <div inert={hide} className="shrink-0">{footer}</div> : null}
+      {overlay}
       {debug ? <p className="shrink-0 truncate px-3 pt-1 font-mono text-[11px] text-white/70">{debug}</p> : null}
-      <p className={`shrink-0 pb-2 text-center text-xs ${light ? 'text-ink-muted' : 'text-white/55'}`}>DeskZen is a wellness tool, not a medical device.</p>
+      <p inert={hide} className={`shrink-0 pb-2 text-center text-xs ${light ? 'text-ink-muted' : 'text-white/55'}`}>DeskZen is a wellness tool, not a medical device.</p>
     </div>
   );
 }
