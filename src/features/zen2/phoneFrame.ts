@@ -32,21 +32,26 @@ export function phoneCameraBox(narrow: boolean, width: number, height: number): 
 export const phoneSnapChrome = {
   header: 112,
   disclaimer: 24,
-  dock: 200,
+  /** Buttons only. The cue sits in its own row, not a tall text dock. */
+  dock: 150,
   chips: 40,
-  mode: 40,
+  score: 108,
+  cue: 36,
+  mode: 36,
   cameraMin: 96,
 } as const;
 
-export function phoneSnapCameraMax(viewportHeight: number): number {
-  const fixed = phoneSnapChrome.header + phoneSnapChrome.disclaimer + phoneSnapChrome.dock + phoneSnapChrome.chips + phoneSnapChrome.mode;
-  return Math.max(phoneSnapChrome.cameraMin, viewportHeight - fixed);
+function phoneSnapFixed(): number {
+  return phoneSnapChrome.header + phoneSnapChrome.disclaimer + phoneSnapChrome.dock + phoneSnapChrome.chips + phoneSnapChrome.score + phoneSnapChrome.cue + phoneSnapChrome.mode;
 }
 
-/** True when a phone viewport can show the preview, four chips, and Take picture together. */
+export function phoneSnapCameraMax(viewportHeight: number): number {
+  return Math.max(phoneSnapChrome.cameraMin, viewportHeight - phoneSnapFixed());
+}
+
+/** True when a phone viewport can show the preview, rating, cue, and Take picture together. */
 export function phoneSnapFits(viewportHeight: number): boolean {
-  const fixed = phoneSnapChrome.header + phoneSnapChrome.disclaimer + phoneSnapChrome.dock + phoneSnapChrome.chips + phoneSnapChrome.mode;
-  return viewportHeight - fixed >= phoneSnapChrome.cameraMin;
+  return viewportHeight - phoneSnapFixed() >= phoneSnapChrome.cameraMin;
 }
 
 /** Snap-step camera. Height is capped so the chips stay in the first screen. */

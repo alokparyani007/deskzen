@@ -97,6 +97,8 @@ async function createPose(
     runningMode: 'VIDEO' as const,
     numPoses: 1,
   };
+  // GPU uses the browser GPU (WebGL). This package has no separate WebGPU delegate.
+  // If the GPU path fails, the same model runs on the CPU.
   try {
     return await PoseLandmarker.createFromOptions(fileset, {
       ...options,

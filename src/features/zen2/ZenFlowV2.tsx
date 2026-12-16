@@ -12,6 +12,7 @@ import { computeBaseline } from '../../lib/posture/baseline';
 import { postureConfig } from '../../lib/posture/config';
 import { loadVisionSession } from '../../lib/vision/session';
 import { prefetchVisionFiles } from '../../lib/vision/warmup';
+import { pulse, withViewTransition } from '../../lib/feel/haptic';
 import { readPersonMaskFrom } from '../../lib/vision/segment';
 import { readMulticlassPersonMask } from '../../lib/vision/multiclass';
 import { traceSnapshot } from './snapshotTrace';
@@ -31,11 +32,13 @@ import { FitStep } from './FitStep';
 import { fitScore, initialHold, smoothFit, stepHoldRing, type FitLandmarks } from './fitScore';
 import { OutlineStep } from './OutlineStep';
 import { OutlineSvg, useStageBox } from './OutlineSvg';
-import { PoseModeSwitch, PostureSidePanel } from './PostureSidePanel';
+import { PoseModeSwitch } from './PostureSidePanel';
+import { CuePill, PostureScore } from './PostureScore';
+import { PostureGuide } from './PostureGuide';
+import { postureNeedsWarning, ratePosture } from './postureRate';
 import {
   activeTip,
   baselineFromMeasures,
-  calloutForChip,
   EMPTY_HISTORY,
   JUST_YOU,
   liveRules,
@@ -107,7 +110,12 @@ export function ZenFlowV2() {
   const camera = useCamera();
   const { activeProfileId, save: saveSitBaseline, saveStanding: saveStandBaseline } = useBaseline();
   const live = camera.status === 'live';
-  const [step, setStep] = useState<Step>('snap');
+  const [step, setStepState] = useState<Step>('snap');
+  const setStep = (next: Step) => {
+    const apply = () => setStepState(next);
+    if (next === 'snap') apply();
+    else withViewTransition(apply);
+  };
   const { landmarks, wallMs, visionStatus } = useLandmarks(camera.videoElement, live && step !== 'outline');
   const snap = useSnapLoop(landmarks, mode, live && step === 'snap');
   const [voice, setVoiceState] = useState(() => window.localStorage.getItem(MUTE_KEY) !== '1');
@@ -164,6 +172,11 @@ export function ZenFlowV2() {
     window.addEventListener('resize', apply);
     return () => window.removeEventListener('resize', apply);
   }, []);
+  const wasGreen = useRef(false);
+  useEffect(() => {
+    if (snap.board.allGreen && !wasGreen.current) pulse(12, reduced);
+    wasGreen.current = snap.board.allGreen;
+  }, [reduced, snap.board.allGreen]);
   useEffect(() => {
     const media = window.matchMedia('(prefers-reduced-motion: reduce)');
     const apply = () => setReduced(media.matches);
@@ -431,6 +444,11 @@ export function ZenFlowV2() {
   const warming = warmDock(warm.phase, warm.percent);
   const warmStatus = warmupCopy(warm.phase, warm.percent).status;
   const snapPhone = narrow && step === 'snap';
+  const rating = ratePosture(snap.rules, snap.measures ?? { present: false }, mode);
+  const poorSave = forcedReady && postureNeedsWarning(rating) && !warming;
+  const activeCue = activeTip(snap.rules, snap.board.activeChip, true, mode)?.title;
+  const liveCue = poorSave ? 'This posture is still off' : snap.board.allGreen ? snapCopy.title : (activeCue ?? (snap.board.activeChip ? 'Hold still' : rating.cue));
+  const saveName = snap.board.allGreen ? 'Save my Zen' : poorSave ? 'Save anyway' : 'Take picture';
   const videoW = landmarks?.videoWidth || camera.resolution?.width || draft?.video.width || shot?.capture.width || 0;
   const videoH = landmarks?.videoHeight || camera.resolution?.height || draft?.video.height || shot?.capture.height || 0;
   const snapBlocked = snapNote ?? (visionStatus === 'error' ? CHECK_UNAVAILABLE : null);
@@ -515,13 +533,13 @@ export function ZenFlowV2() {
       footer={
         <>
           {step === 'snap' ? (
-            <ZenDock tone={warming ? 'wait' : snap.board.allGreen ? 'ready' : 'coach'} title={blockedPreview ? 'Camera needs another try' : warming ? warming.title : snapCopy.title} helper={blockedPreview ? NO_PREVIEW_COPY : warming ? warming.helper : snapHelper} note={blockedPreview ? null : warming ? warmStatus : snapBlocked ?? (!snap.board.allGreen && forcedReady ? forcePictureNote(narrow) : null)} progress={warming ? warming.progress : null} hold={warming || blockedPreview ? null : snap.board.activeChip && !snap.board.allGreen ? chipHold(snap.board) : null}>
+            <ZenDock hideCopy={!warming && !blockedPreview} tone={warming ? 'wait' : poorSave ? 'coach' : snap.board.allGreen ? 'ready' : 'coach'} title={blockedPreview ? 'Camera needs another try' : warming ? warming.title : liveCue} helper={blockedPreview ? NO_PREVIEW_COPY : warming ? warming.helper : poorSave ? 'This posture is still off. Saving it will set your Zen to this shape.' : snapHelper} note={blockedPreview ? null : warming ? warmStatus : poorSave ? 'This posture is still off. Saving it will set your Zen to this shape.' : snapBlocked ?? (!snap.board.allGreen && forcedReady ? forcePictureNote(narrow) : null)} progress={warming ? warming.progress : null} hold={warming || blockedPreview ? null : snap.board.activeChip && !snap.board.allGreen ? chipHold(snap.board) : null}>
               <DockButton onClick={returnToSnap}>Back</DockButton>
               {blockedPreview ? (
                 <DockButton primary onClick={() => { camera.wake(); }}>Try again</DockButton>
               ) : (
               <DockButton primary disabled={!snap.board.allGreen && !forcedReady} onClick={() => { if (count !== null) return; forcedRef.current = !snap.board.allGreen; setSnapNote(null); setCount(zenConfig.countdownSec); }}>
-                Take picture
+                {saveName}
               </DockButton>
               )}
             </ZenDock>
@@ -548,7 +566,7 @@ export function ZenFlowV2() {
           {step === 'done' ? (
             <ZenDock
               tone="good"
-              title="Your Zen is set"
+              title="Great posture. Zen saved."
               helper="Live view will guide you back."
               aside={
                 <p className="inline-flex items-center gap-2 text-sm text-white/75">
@@ -567,7 +585,8 @@ export function ZenFlowV2() {
       {step === 'done' && saved ? (
         <DoneStep outline={saved.outline} mode={saved.mode} video={saved.video} />
       ) : (
-        <div className={snapPhone ? 'flex h-full min-h-0 flex-1 flex-col gap-2 overflow-hidden px-3' : `grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] gap-[2%] px-[2%] max-[599px]:flex-none max-[599px]:gap-3 max-[599px]:px-3 ${step === 'snap' ? 'grid-cols-[minmax(0,68fr)_minmax(280px,30fr)] max-[599px]:grid-cols-1 max-[599px]:grid-rows-[auto_auto]' : 'grid-cols-1 max-[599px]:grid-rows-[auto]'}`}>
+        <div className={`zen-board ${snapPhone ? 'flex h-full min-h-0 flex-1 flex-col gap-2 overflow-hidden px-3' : `grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] gap-[2%] px-[2%] max-[599px]:flex-none max-[599px]:gap-3 max-[599px]:px-3 ${step === 'snap' ? 'grid-cols-[minmax(0,68fr)_minmax(280px,30fr)] max-[599px]:grid-cols-1 max-[599px]:grid-rows-[auto_auto]' : 'grid-cols-1 max-[599px]:grid-rows-[auto]'}`}`}>
+          {snapPhone ? <PoseModeSwitch mode={mode} onMode={setMode} /> : null}
           <div className={snapPhone ? 'flex min-h-0 flex-1 items-center justify-center overflow-hidden' : 'contents'}>
           <div
             ref={stage.ref}
@@ -595,7 +614,13 @@ export function ZenFlowV2() {
                   />
                 ) : null}
                 {step === 'fit' ? <FitStep fraction={holdFraction} fit={fitShown} /> : null}
-                {step === 'snap' ? (
+                {step === 'snap' && !snapPhone && !warming ? (
+                  <div className="absolute bottom-4 left-4 z-10 flex max-w-[16rem] flex-col items-start gap-2">
+                    <PostureScore score={rating.score} band={rating.band} />
+                    <CuePill text={liveCue} band={rating.band} />
+                  </div>
+                ) : null}
+                {step === 'snap' && !snapPhone ? (
                   <div className="absolute inset-x-3 top-3 max-[599px]:hidden">
                     <CheckChips chips={snap.board.chips} mode={mode} />
                   </div>
@@ -613,6 +638,12 @@ export function ZenFlowV2() {
             )}
           </div>
           </div>
+          {step === 'snap' && snapPhone && !warming ? (
+            <div className="flex shrink-0 flex-col items-center gap-2">
+              <PostureScore score={rating.score} band={rating.band} compact />
+              <CuePill text={liveCue} band={rating.band} />
+            </div>
+          ) : null}
           {step === 'snap' && snapPhone ? (
             <div className="shrink-0">
               <CheckChips chips={snap.board.chips} mode={mode} nowrap />
@@ -623,9 +654,11 @@ export function ZenFlowV2() {
               <CheckChips chips={snap.board.chips} mode={mode} nowrap />
             </div>
           ) : null}
-          {step === 'snap' && snapPhone ? <PoseModeSwitch mode={mode} onMode={setMode} /> : null}
           {step === 'snap' && !narrow ? (
-            <PostureSidePanel mode={mode} active={snap.board.allGreen ? null : calloutForChip(snap.board.activeChip)} reduced={reduced} onMode={setMode} />
+            <div className="zen-guide flex min-h-0 flex-col gap-3">
+              <PoseModeSwitch mode={mode} onMode={setMode} />
+              <PostureGuide mode={mode} checks={rating.checks} />
+            </div>
           ) : null}
         </div>
       )}

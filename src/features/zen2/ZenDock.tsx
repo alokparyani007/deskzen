@@ -9,6 +9,7 @@ export function ZenDock({
   hold,
   aside,
   progress,
+  hideCopy,
   children,
 }: {
   tone: 'coach' | 'ready' | 'good' | 'wait';
@@ -19,6 +20,8 @@ export function ZenDock({
   aside?: ReactNode;
   /** 0 to 100 while the on-device model is loading. */
   progress?: number | null;
+  /** The live cue is drawn on the camera instead, so this copy stays available to assistive tech only. */
+  hideCopy?: boolean;
   children?: ReactNode;
 }) {
   const Icon = tone === 'good' ? Check : tone === 'ready' ? Camera : tone === 'wait' ? LoaderCircle : UserRound;
@@ -29,7 +32,7 @@ export function ZenDock({
         <Icon className={`size-6 ${tone === 'wait' ? 'animate-spin' : ''} ${tone === 'coach' ? 'text-ink' : 'text-white'}`} />
         {typeof hold === 'number' ? <HoldRing fraction={hold} /> : null}
       </span>
-      <div className={`min-w-0 ${aside ? '' : 'flex-1'} max-[599px]:w-full`} aria-live="polite">
+      <div className={`min-w-0 ${aside ? '' : 'flex-1'} max-[599px]:w-full ${hideCopy ? 'sr-only' : ''}`} aria-live="polite">
         <p className="text-2xl font-semibold leading-tight max-[599px]:text-xl">{title}</p>
         <p className="mt-0.5 text-base text-white/80 max-[599px]:text-sm">{helper}</p>
         {typeof progress === 'number' ? <WarmBar percent={progress} label={note ?? title} /> : note ? <p className="mt-1 text-sm text-white/70">{note}</p> : null}
