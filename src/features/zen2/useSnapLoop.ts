@@ -9,6 +9,8 @@ export function useSnapLoop(frame: Landmarks | null, mode: PoseMode, active: boo
   rules: RuleResult[];
   measures: PoseMeasures | null;
   away: boolean;
+  /** How long the head or shoulders have been missing. Zero while both are in frame. */
+  unseenMs: number;
   reset: () => void;
 } {
   const history = useRef<RuleHistory>({ ...EMPTY_HISTORY });
@@ -16,6 +18,7 @@ export function useSnapLoop(frame: Landmarks | null, mode: PoseMode, active: boo
   const samples = useRef<PoseMeasures[]>([]);
   const last = useRef<number | null>(null);
   const missing = useRef<number | null>(null);
+  const personGone = useRef(true);
   const modeRef = useRef(mode);
   if (modeRef.current !== mode) {
     modeRef.current = mode;
@@ -23,11 +26,12 @@ export function useSnapLoop(frame: Landmarks | null, mode: PoseMode, active: boo
     board.current = initialChips();
     samples.current = [];
   }
-  const [view, setView] = useState<{ board: ChipBoard; rules: RuleResult[]; measures: PoseMeasures | null; away: boolean }>({
+  const [view, setView] = useState<{ board: ChipBoard; rules: RuleResult[]; measures: PoseMeasures | null; away: boolean; unseenMs: number }>({
     board: initialChips(),
     rules: [],
     measures: null,
     away: false,
+    unseenMs: 0,
   });
 
   const reset = () => {
@@ -36,8 +40,25 @@ export function useSnapLoop(frame: Landmarks | null, mode: PoseMode, active: boo
     samples.current = [];
     last.current = null;
     missing.current = null;
-    setView({ board: initialChips(), rules: [], measures: null, away: false });
+    personGone.current = true;
+    setView({ board: initialChips(), rules: [], measures: null, away: false, unseenMs: 0 });
   };
+
+  useEffect(() => {
+    if (!active) {
+      last.current = null;
+      missing.current = null;
+      personGone.current = true;
+      return;
+    }
+    const id = window.setInterval(() => {
+      if (missing.current === null) return;
+      const unseenMs = performance.now() - missing.current;
+      const away = personGone.current && unseenMs >= zenConfig.presenceHoldMs;
+      setView((current) => ({ ...current, unseenMs, away }));
+    }, 400);
+    return () => window.clearInterval(id);
+  }, [active]);
 
   useEffect(() => {
     if (!active) return;
@@ -45,16 +66,20 @@ export function useSnapLoop(frame: Landmarks | null, mode: PoseMode, active: boo
     const dt = last.current === null ? 0 : now - last.current;
     last.current = now;
     if (!frame) {
+      personGone.current = true;
       missing.current = missing.current ?? now;
-      setView((current) => ({ ...current, away: now - (missing.current ?? now) >= zenConfig.presenceHoldMs }));
+      const unseenMs = now - missing.current;
+      setView((current) => ({ ...current, unseenMs, away: unseenMs >= zenConfig.presenceHoldMs }));
       return;
     }
     const measured = measurePose(frame);
-    if (!measured.present) {
+    personGone.current = !measured.present;
+    if (!measured.present || !measured.shouldersVisible) {
       missing.current = missing.current ?? now;
     } else {
       missing.current = null;
     }
+    const unseenMs = missing.current === null ? 0 : now - missing.current;
     samples.current = rememberMeasures(samples.current, measured);
     const smooth = medianMeasures(samples.current) ?? measured;
     const rules = snapshotRules(smooth, mode, history.current);
@@ -64,7 +89,8 @@ export function useSnapLoop(frame: Landmarks | null, mode: PoseMode, active: boo
       board: board.current,
       rules,
       measures: smooth,
-      away: missing.current !== null && now - missing.current >= zenConfig.presenceHoldMs,
+      unseenMs,
+      away: personGone.current && unseenMs >= zenConfig.presenceHoldMs,
     });
   }, [active, frame, mode]);
 

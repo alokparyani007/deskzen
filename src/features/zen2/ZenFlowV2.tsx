@@ -36,6 +36,8 @@ import { PoseModeSwitch } from './PostureSidePanel';
 import { CuePill, PostureScore } from './PostureScore';
 import { PostureGuide } from './PostureGuide';
 import { postureNeedsWarning, ratePosture } from './postureRate';
+import { SetupStep } from './SetupStep';
+import { DESKTOP_CAMERA_TIP, detectSetupDevice, dismissSetup, initialZenStep, phoneLiveCue, readSetupStorage, setupDismissed } from './setupCopy';
 import {
   activeTip,
   baselineFromMeasures,
@@ -73,7 +75,7 @@ import { StepPill, ZenStage } from './ZenStage';
 import { zenConfig, type PoseMode } from './zenConfig';
 import { zenMove } from './zenReturn';
 
-type Step = 'snap' | 'outline' | 'fit' | 'done';
+type Step = 'setup' | 'snap' | 'outline' | 'fit' | 'done';
 
 interface Shot {
   capture: CapturedFrame;
@@ -112,7 +114,8 @@ export function ZenFlowV2() {
   const camera = useCamera();
   const { activeProfileId, save: saveSitBaseline, saveStanding: saveStandBaseline } = useBaseline();
   const live = camera.status === 'live';
-  const [step, setStepState] = useState<Step>('snap');
+  const [step, setStepState] = useState<Step>(() => initialZenStep(directCheck, setupDismissed(readSetupStorage())));
+  const [setupDevice, setSetupDevice] = useState(detectSetupDevice);
   const setStep = (next: Step) => {
     const apply = () => setStepState(next);
     if (next === 'snap') apply();
@@ -144,6 +147,7 @@ export function ZenFlowV2() {
   const goodRef = useRef<PoseBaseline[]>([]);
   const goodFramesRef = useRef<Landmarks[]>([]);
   const locking = useRef(false);
+  const armedCamera = useRef(false);
   const stage = useStageBox();
   const narrow = useNarrowPhone();
   const warm = useVisionWarm();
@@ -170,12 +174,22 @@ export function ZenFlowV2() {
     trackUsage('zen_started');
     void prefetchVisionFiles();
   }, []);
-  const armedCamera = useRef(false);
   useEffect(() => {
     if (!directCheck || armedCamera.current) return;
     armedCamera.current = true;
     void camera.start();
   }, [directCheck, camera]);
+  useEffect(() => {
+    const narrowMedia = window.matchMedia('(max-width: 599px)');
+    const coarseMedia = window.matchMedia('(pointer: coarse)');
+    const apply = () => setSetupDevice(detectSetupDevice());
+    narrowMedia.addEventListener('change', apply);
+    coarseMedia.addEventListener('change', apply);
+    return () => {
+      narrowMedia.removeEventListener('change', apply);
+      coarseMedia.removeEventListener('change', apply);
+    };
+  }, []);
   useEffect(() => {
     const apply = () => setViewportH(window.innerHeight);
     window.addEventListener('resize', apply);
@@ -452,11 +466,13 @@ export function ZenFlowV2() {
   const snapHelper = narrow ? snapCopy.helper.replace('on the right', 'below') : snapCopy.helper;
   const warming = warmDock(warm.phase, warm.percent);
   const warmStatus = warmupCopy(warm.phase, warm.percent).status;
-  const snapPhone = narrow && step === 'snap';
+  const framing = step === 'snap' || step === 'setup';
+  const snapPhone = narrow && framing;
   const rating = ratePosture(snap.rules, snap.measures ?? { present: false }, mode);
   const poorSave = forcedReady && postureNeedsWarning(rating) && !warming;
   const activeCue = activeTip(snap.rules, snap.board.activeChip, true, mode)?.title;
-  const liveCue = poorSave ? 'This posture is still off' : snap.board.allGreen ? snapCopy.title : (activeCue ?? (snap.board.activeChip ? 'Hold still' : rating.cue));
+  const baseCue = poorSave ? 'This posture is still off' : snap.board.allGreen ? snapCopy.title : (activeCue ?? (snap.board.activeChip ? 'Hold still' : rating.cue));
+  const liveCue = phoneLiveCue({ phone: setupDevice === 'phone', unseenMs: snap.unseenMs, rules: snap.rules, mode, base: baseCue });
   const saveName = snap.board.allGreen ? 'Save my Zen' : poorSave ? 'Save anyway' : 'Take picture';
   const videoW = landmarks?.videoWidth || camera.resolution?.width || draft?.video.width || shot?.capture.width || 0;
   const videoH = landmarks?.videoHeight || camera.resolution?.height || draft?.video.height || shot?.capture.height || 0;
@@ -505,7 +521,20 @@ export function ZenFlowV2() {
     setStep('fit');
     camera.wake();
   };
+  const finishSetup = (dismiss: boolean) => {
+    if (dismiss) dismissSetup(window.localStorage);
+    flushSync(() => setStepState('snap'));
+    camera.wake();
+  };
+  const openSetup = () => {
+    setGuideOpen(false);
+    setStepState('setup');
+  };
   const returnToSnap = () => {
+    if (step === 'setup') {
+      close();
+      return;
+    }
     const move = zenMove(step, 'back');
     if (move.pause || move.step === 'leave') {
       close();
@@ -520,6 +549,10 @@ export function ZenFlowV2() {
   };
   flow.current.back = returnToSnap;
   flow.current.primary = () => {
+    if (step === 'setup') {
+      finishSetup(false);
+      return;
+    }
     if (step === 'snap' && count === null && !previewStuck && !camera.previewFailed && (snap.board.allGreen || forcedReady)) {
       forcedRef.current = !snap.board.allGreen;
       setSnapNote(null);
@@ -533,7 +566,18 @@ export function ZenFlowV2() {
   return (
     <ZenStage
       appearance="light"
-      center={<StepPill light label={step === 'snap' ? 'Step 1 of 4 · Rate your posture' : `Step ${STEPS.indexOf(stepName(step)) + 1} of 4 · ${stepName(step)}`} />}
+      covered={step === 'setup'}
+      overlay={step === 'setup' ? (
+        <SetupStep
+          device={setupDevice}
+          mode={mode}
+          onMode={setMode}
+          onReady={() => finishSetup(false)}
+          onDismiss={() => finishSetup(true)}
+          onClose={close}
+        />
+      ) : null}
+      center={<StepPill light label={step === 'snap' || step === 'setup' ? 'Step 1 of 4 · Rate your posture' : `Step ${STEPS.indexOf(stepName(step)) + 1} of 4 · ${stepName(step)}`} />}
       onClose={close}
       voice={voice}
       onVoice={setVoice}
@@ -597,7 +641,7 @@ export function ZenFlowV2() {
         <DoneStep outline={saved.outline} mode={saved.mode} video={saved.video} />
       ) : (
         <div className={`zen-board ${snapPhone ? 'flex h-full min-h-0 flex-1 flex-col gap-2 overflow-hidden px-3' : `grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] gap-[2%] px-[2%] max-[599px]:flex-none max-[599px]:gap-3 max-[599px]:px-3 ${step === 'snap' ? 'grid-cols-[minmax(0,68fr)_minmax(280px,30fr)] max-[599px]:grid-cols-1 max-[599px]:grid-rows-[auto_auto]' : 'grid-cols-1 max-[599px]:grid-rows-[auto]'}`}`}>
-          {snapPhone ? (
+          {step === 'snap' && snapPhone ? (
             <div className="flex shrink-0 items-center justify-between gap-2">
               <PoseModeSwitch light mode={mode} onMode={setMode} />
               <button type="button" className="rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-brand shadow-sm" onClick={() => setGuideOpen(true)}>
@@ -691,7 +735,8 @@ export function ZenFlowV2() {
           {step === 'snap' && !narrow ? (
             <div className="zen-guide flex min-h-0 flex-col gap-3">
               <PoseModeSwitch light mode={mode} onMode={setMode} />
-              <PostureGuide mode={mode} checks={rating.checks} live={!warming && Boolean(snap.measures?.present)} />
+              <p className="px-1 text-center text-sm text-ink-muted">{DESKTOP_CAMERA_TIP}</p>
+              <PostureGuide mode={mode} checks={rating.checks} live={!warming && Boolean(snap.measures?.present)} onShowSetup={openSetup} />
             </div>
           ) : null}
         </div>
@@ -702,8 +747,11 @@ export function ZenFlowV2() {
             <div className="min-h-0 flex-1 overflow-y-auto">
               <PostureGuide mode={mode} checks={rating.checks} live={!warming && Boolean(snap.measures?.present)} />
             </div>
-            <div className="relative z-10 shrink-0 bg-white px-1 pb-1 pt-3">
-              <button type="button" className="h-12 w-full rounded-full bg-brand text-lg font-semibold text-white" onClick={() => setGuideOpen(false)}>
+            <div className="relative z-10 flex shrink-0 flex-col gap-2 bg-white px-1 pb-1 pt-3">
+              <button type="button" className="h-12 w-full rounded-full border border-black/10 bg-white text-base font-semibold text-ink" onClick={openSetup}>
+                Show setup picture
+              </button>
+              <button type="button" className="h-12 w-full rounded-full bg-brand text-lg font-semibold text-white hover:bg-callout" onClick={() => setGuideOpen(false)}>
                 Done
               </button>
             </div>

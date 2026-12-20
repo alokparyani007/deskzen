@@ -12,6 +12,7 @@ test.beforeEach(async ({ page }, info) => {
   });
   (page as Page & { __uploads?: string[] }).__uploads = uploads;
   await page.addInitScript(() => {
+    localStorage.setItem('deskzen.zenSetupDismissed', '1');
     (window as unknown as { __pose: string }).__pose = 'good';
     const portrait = window.innerWidth < 800;
     const canvas = document.createElement('canvas');
@@ -134,7 +135,8 @@ test('slouch, too close, and too far show the next move', async ({ page }, info)
   await expect(stepLabel(page, 1)).toBeVisible();
   await expect(page.getByText('Sit up taller').first()).toBeVisible();
   await pose(page, 'close');
-  await expect(page.getByText('Move back a little').first()).toBeVisible();
+  const closeCue = info.project.name === 'desktop' ? 'Move back a little' : 'Move back about a hand\'s width';
+  await expect(page.getByText(closeCue).first()).toBeVisible();
   await pose(page, 'far');
   await expect(page.getByText('Come a little closer').first()).toBeVisible();
 });
@@ -312,4 +314,127 @@ test('webkit shows a message when the camera cannot start', async ({ page }, inf
   });
   if (result === 'status') await page.screenshot({ path: '/opt/cursor/artifacts/e2e-webkit-camera.png' });
   expect(result === 'crashed' || result === 'status').toBe(true);
+});
+
+/** Wait until the flat illustration for this pose has actually painted. */
+async function artReady(page: Page, name: string) {
+  const img = page.locator(`img[src*="${name}.webp"]`);
+  await expect(img).toBeVisible();
+  await expect.poll(() => img.evaluate((node) => {
+    const image = node as HTMLImageElement;
+    return image.complete && image.naturalWidth > 0 && image.currentSrc.includes(name);
+  })).toBe(true);
+}
+
+/** The suite hides the setup step. These tests bring it back, then leave a saved flag alone on reload. */
+async function showSetup(page: Page) {
+  await page.addInitScript(() => {
+    const mode = sessionStorage.getItem('e2e-setup');
+    if (mode === 'keep') return;
+    localStorage.removeItem('deskzen.zenSetupDismissed');
+  });
+}
+
+test('a homepage check skips the setup card', async ({ page }, info) => {
+  test.skip(info.project.name === 'webkit-iphone', 'WebKit cannot replace the native camera on this host');
+  await showSetup(page);
+  await page.goto('/set-my-zen?check=1&pose=sit&from=home');
+  await expect(stepLabel(page, 1)).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Place your/ })).toHaveCount(0);
+});
+
+test('phone setup pictures for sitting and standing', async ({ page }, info) => {
+  test.skip(info.project.name !== 'iphone', 'Phone pictures are checked on the iPhone viewport');
+  await showSetup(page);
+  await page.setViewportSize({ width: 390, height: 664 });
+  await page.goto('/set-my-zen?pose=sit&from=home');
+  await page.getByRole('button', { name: /Turn on camera|Try again/ }).click();
+  await expect(page.getByRole('heading', { name: 'Place your phone' })).toBeVisible();
+  await expect(page.getByText('20 to 32 inches')).toBeVisible();
+  await artReady(page, 'phone-sit');
+  await page.screenshot({ path: '/opt/cursor/artifacts/setup-phone-sit.png' });
+  await page.getByRole('switch', { name: 'Sitting posture' }).click();
+  await expect(page.getByText('20 to 40 inches')).toBeVisible();
+  await artReady(page, 'phone-stand');
+  await page.screenshot({ path: '/opt/cursor/artifacts/setup-phone-stand.png' });
+});
+
+test('desktop setup pictures for sitting and standing', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'Desktop pictures are checked on the wide viewport');
+  await showSetup(page);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/set-my-zen?pose=sit&from=home');
+  await page.getByRole('button', { name: /Turn on camera|Try again/ }).click();
+  await expect(page.getByRole('heading', { name: 'Place your camera' })).toBeVisible();
+  await artReady(page, 'desktop-sit');
+  await expect(page.getByRole('listitem').filter({ hasText: /elbows near 90/i })).toBeVisible();
+  await page.screenshot({ path: '/opt/cursor/artifacts/setup-desktop-sit.png' });
+  await page.getByRole('switch', { name: 'Sitting posture' }).click();
+  await expect(page.getByText('20 to 40 inches')).toBeVisible();
+  await artReady(page, 'desktop-stand');
+  await page.screenshot({ path: '/opt/cursor/artifacts/setup-desktop-stand.png' });
+});
+
+test('I\'m set opens the rating, and Don\'t show again is remembered', async ({ page }, info) => {
+  test.skip(info.project.name === 'webkit-iphone' || info.project.name === 'pixel', 'Setup buttons are checked on iPhone and desktop');
+  await showSetup(page);
+  await page.goto('/set-my-zen?pose=sit&from=home');
+  await page.getByRole('button', { name: /Turn on camera|Try again/ }).click();
+  await page.getByRole('button', { name: "I'm set" }).click();
+  await expect(stepLabel(page, 1)).toBeVisible();
+  await page.evaluate(() => sessionStorage.setItem('e2e-setup', 'show'));
+  await page.reload();
+  await page.getByRole('button', { name: /Turn on camera|Try again/ }).click();
+  await expect(page.getByRole('button', { name: "I'm set" })).toBeVisible();
+  await page.getByRole('button', { name: "Don't show again" }).click();
+  await expect(stepLabel(page, 1)).toBeVisible();
+  await page.evaluate(() => sessionStorage.setItem('e2e-setup', 'keep'));
+  await page.reload();
+  await page.getByRole('button', { name: /Turn on camera|Try again/ }).click();
+  await expect(stepLabel(page, 1)).toBeVisible();
+  await expect(page.getByRole('button', { name: "I'm set" })).toHaveCount(0);
+});
+
+test('the posture guide can open the setup picture again', async ({ page }, info) => {
+  test.skip(info.project.name === 'webkit-iphone' || info.project.name === 'pixel', 'The guide link is checked on iPhone and desktop');
+  await showSetup(page);
+  await page.goto('/set-my-zen?pose=sit&from=home');
+  await page.getByRole('button', { name: /Turn on camera|Try again/ }).click();
+  await page.getByRole('button', { name: "I'm set" }).click();
+  await expect(stepLabel(page, 1)).toBeVisible();
+  if (info.project.name === 'iphone') {
+    await page.getByRole('button', { name: 'Posture guide' }).click();
+    await expect(page.getByRole('dialog', { name: 'Posture guide' })).toBeVisible();
+  }
+  await page.getByRole('button', { name: 'Show setup picture' }).click();
+  const title = info.project.name === 'desktop' ? 'Place your camera' : 'Place your phone';
+  await expect(page.getByRole('heading', { name: title })).toBeVisible();
+});
+
+test('phone rating uses a concrete distance cue and a no-person hint', async ({ page }, info) => {
+  test.skip(info.project.name !== 'iphone', 'Concrete phone cues are checked on the iPhone viewport');
+  await showSetup(page);
+  await page.setViewportSize({ width: 390, height: 664 });
+  await page.addInitScript(() => {
+    (window as unknown as { __pose: string }).__pose = 'close';
+  });
+  await page.goto('/set-my-zen?pose=sit&from=home');
+  await page.getByRole('button', { name: /Turn on camera|Try again/ }).click();
+  await page.getByRole('button', { name: "I'm set" }).click();
+  await expect(page.getByText("Move back about a hand's width").first()).toBeVisible();
+  await page.screenshot({ path: '/opt/cursor/artifacts/phone-distance-cue.png' });
+  await pose(page, 'none');
+  await expect(page.getByText('Prop the phone at eye level so your head and shoulders fit').first()).toBeVisible();
+  await page.screenshot({ path: '/opt/cursor/artifacts/phone-no-person-hint.png' });
+});
+
+test('desktop rating keeps the live check and a one-line camera tip', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'The desktop rating shot is the wide viewport');
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/set-my-zen?pose=sit&from=home');
+  await page.getByRole('button', { name: /Turn on camera|Try again/ }).click();
+  await expect(stepLabel(page, 1)).toBeVisible();
+  await expect(page.getByText('Webcam at the top of the screen, about an arm\'s length away.')).toBeVisible();
+  await expect.poll(() => checksGreen(page)).toBe(true);
+  await page.screenshot({ path: '/opt/cursor/artifacts/desktop-rating.png' });
 });

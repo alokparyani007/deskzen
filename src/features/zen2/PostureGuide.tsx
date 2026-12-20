@@ -3,7 +3,7 @@ import { guidelineState, guidelinesFor, type RatedCheck } from './postureRate';
 import type { PoseMode } from './zenConfig';
 
 /** Checklist of desk setup targets. Green is passing, amber needs a change, tip is off camera. */
-export function PostureGuide({ mode, checks, live }: { mode: PoseMode; checks: readonly RatedCheck[]; live: boolean }) {
+export function PostureGuide({ mode, checks, live, onShowSetup }: { mode: PoseMode; checks: readonly RatedCheck[]; live: boolean; onShowSetup?: () => void }) {
   const items = guidelinesFor(mode);
   return (
     <aside className="flex min-h-0 flex-col gap-3 rounded-3xl border border-print/20 bg-white p-4 text-ink shadow-sm" aria-label="Posture guide">
@@ -34,6 +34,11 @@ export function PostureGuide({ mode, checks, live }: { mode: PoseMode; checks: r
           );
         })}
       </ul>
+      {onShowSetup ? (
+        <button type="button" className="self-start text-sm font-semibold text-brand underline decoration-brand/30 underline-offset-2 hover:text-callout" onClick={onShowSetup}>
+          Show setup picture
+        </button>
+      ) : null}
     </aside>
   );
 }
