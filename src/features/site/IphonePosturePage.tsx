@@ -111,7 +111,16 @@ export function IphonePosturePage() {
         <Link to="/learn/laptop-posture" className={linkClass}>
           laptop posture guide
         </Link>{' '}
-        covers raising the screen and adding a keyboard.
+        covers raising the screen and adding a keyboard. When you are on your feet, the{' '}
+        <Link to="/learn/standing-desk-posture" className={linkClass}>
+          standing desk posture guide
+        </Link>{' '}
+        keeps the phone at eye level and the distance at about 20 to 40 inches. If you have been looking at a headphone
+        app, see{' '}
+        <Link to="/posture-pal-alternatives" className={linkClass}>
+          Posture Pal alternatives
+        </Link>
+        .
       </p>
     </GuidePage>
   );

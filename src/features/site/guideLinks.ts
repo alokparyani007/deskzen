@@ -3,6 +3,10 @@ import type { PublicPath } from './seo';
 export const WEBCAM_CHECKER_PATH = '/webcam-posture-checker' as const satisfies PublicPath;
 export const MAC_WINDOWS_PATH = '/posture-reminder-mac-windows' as const satisfies PublicPath;
 export const IPHONE_CHECKER_PATH = '/posture-checker-iphone' as const satisfies PublicPath;
+export const POSTURE_PAL_PATH = '/posture-pal-alternatives' as const satisfies PublicPath;
+
+/** Product search pages, separate from the Learn articles. */
+export const PRODUCT_GUIDE_PATHS = [WEBCAM_CHECKER_PATH, MAC_WINDOWS_PATH, IPHONE_CHECKER_PATH, POSTURE_PAL_PATH] as const;
 
 export const GUIDE_LINKS: readonly { href: PublicPath; title: string; text: string }[] = [
   {
@@ -19,6 +23,11 @@ export const GUIDE_LINKS: readonly { href: PublicPath; title: string; text: stri
     href: IPHONE_CHECKER_PATH,
     title: 'iPhone posture checker',
     text: 'An iPhone posture check in Safari, using the front camera. Nothing to install.',
+  },
+  {
+    href: POSTURE_PAL_PATH,
+    title: 'Posture Pal alternatives',
+    text: 'A free browser check for Mac, Windows, and iPhone. No AirPods.',
   },
   {
     href: '/learn/stop-slouching-at-your-desk',
@@ -44,5 +53,10 @@ export const GUIDE_LINKS: readonly { href: PublicPath; title: string; text: stri
     href: '/learn/private-posture-reminder',
     title: 'A private posture reminder',
     text: 'How on-device posture checks work, and why the camera picture is never saved.',
+  },
+  {
+    href: '/learn/standing-desk-posture',
+    title: 'Standing desk posture',
+    text: 'Screen at eye level, elbows near 90 degrees, about 20 to 40 inches away.',
   },
 ];

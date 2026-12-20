@@ -3,11 +3,12 @@ import { renderToString } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import { LaptopPosturePage } from './LaptopPosturePage';
+import { StandingDeskPosturePage } from './StandingDeskPosturePage';
 import { LearnIndexPage } from './LearnPages';
 import { PrivatePosturePage } from './PrivatePosturePage';
 import { SlouchTimerPage } from './SlouchTimerPage';
 import { StandStretchPage } from './StandStretchPage';
-import { ARTICLE_SEO, LAPTOP_FAQS, PAGE_META, PRIVATE_POSTURE_FAQS, SLOUCH_TIMER_FAQS, STAND_STRETCH_FAQS } from './seo';
+import { ARTICLE_SEO, LAPTOP_FAQS, PAGE_META, PRIVATE_POSTURE_FAQS, SLOUCH_TIMER_FAQS, STANDING_DESK_FAQS, STAND_STRETCH_FAQS } from './seo';
 
 function render(node: ReturnType<typeof createElement>): string {
   return renderToString(createElement(MemoryRouter, null, node)).replace(/<!-- -->/g, '').replace(/&#x27;|&rsquo;|&apos;|’/g, "'");
@@ -29,6 +30,7 @@ const articles = [
   { page: StandStretchPage, path: '/learn/stand-up-and-stretch-reminders' as const, faqs: STAND_STRETCH_FAQS, phrases: ['stand up reminder', 'stretch reminder', 'break reminder app'] },
   { page: PrivatePosturePage, path: '/learn/private-posture-reminder' as const, faqs: PRIVATE_POSTURE_FAQS, phrases: ['private posture app', 'webcam privacy', 'on-device posture'] },
   { page: LaptopPosturePage, path: '/learn/laptop-posture' as const, faqs: LAPTOP_FAQS, phrases: ['laptop posture', 'laptop neck', 'how to sit with a laptop'] },
+  { page: StandingDeskPosturePage, path: '/learn/standing-desk-posture' as const, faqs: STANDING_DESK_FAQS, phrases: ['standing desk posture', 'elbows near 90 degrees', '20 to 40 inches'] },
 ];
 
 describe('new Learn articles', () => {
@@ -64,7 +66,18 @@ describe('new Learn articles', () => {
       expect(html).toContain('href="/"');
       expect(html).toContain('href="/learn"');
       expect(html).toContain('href="/set-my-zen"');
-      expect(html).toContain('>Set my Zen<');
+      if (article.path === '/learn/standing-desk-posture') {
+        expect(html).toContain('>Check my posture<');
+        expect(html).toContain('href="/set-my-zen?check=1"');
+        expect(html).toContain('Frames stay on your device. Nothing is saved.');
+        expect(html).toContain('/site/setup/desk-stand.webp');
+        expect(html).toContain('/site/setup/phone-stand.avif');
+        expect(html).toContain('href="/posture-pal-alternatives"');
+        expect(html).not.toContain('free trial');
+        expect(html.toLowerCase()).not.toContain('sales');
+      } else {
+        expect(html).toContain('>Set my Zen<');
+      }
       expect(html).toContain('wellness tool, not a medical device');
       expect(html).toContain('health professional');
       expect(html).not.toContain('/site/hero-maya.webp');
@@ -73,7 +86,8 @@ describe('new Learn articles', () => {
       expect(html.toLowerCase()).not.toMatch(/\b(cure|cures|heal|heals|fixes back pain|treats back pain|prevents injury)\b/);
       const count = words(html);
       expect(count, article.path).toBeGreaterThanOrEqual(900);
-      expect(count, article.path).toBeLessThanOrEqual(1450);
+      // Related guide titles render inside the article. New guides add a few words.
+      expect(count, article.path).toBeLessThanOrEqual(1500);
       for (const phrase of article.phrases) expect(html.toLowerCase(), article.path).toContain(phrase);
       if (article.path === '/learn/laptop-posture') {
         expect(html).toContain('https://www.osha.gov/etools/computer-workstations');

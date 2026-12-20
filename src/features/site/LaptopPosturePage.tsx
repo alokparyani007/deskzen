@@ -84,7 +84,14 @@ export function LaptopPosturePage() {
         <li>Both feet flat on the floor, or on a footrest if the chair is high, so your legs are not dangling.</li>
         <li>Sit back so the chair supports you. A small cushion can stand in if the chair has no curve for your lower back.</li>
         <li>About an arm&apos;s length from the screen is a comfortable place to start. In DeskZen, the sitting distance check looks for about 20 to 32 inches.</li>
-        <li>If you stand for part of the day, raise the screen again so the top is still at eye level. The standing distance check looks for about 20 to 40 inches.</li>
+        <li>
+          If you stand for part of the day, raise the screen again so the top is still at eye level. The standing distance
+          check looks for about 20 to 40 inches. The{' '}
+          <Link to="/learn/standing-desk-posture" className={linkClass}>
+            standing desk posture guide
+          </Link>{' '}
+          covers elbows, stance, and alternating sit and stand.
+        </li>
         <li>Sit tall means a taller chest and a level chin, not a stiff brace. Shoulders stay low, away from your ears. Your head stays over your shoulders instead of sliding toward the screen.</li>
       </ul>
       <p>
@@ -136,7 +143,11 @@ export function LaptopPosturePage() {
         <Link to="/learn/stop-slouching-at-your-desk" className={linkClass}>
           how to stop slouching at your desk
         </Link>{' '}
-        covers the chair and the rest of the day.
+        covers the chair and the rest of the day. If you have been comparing a headphone posture app,{' '}
+        <Link to="/posture-pal-alternatives" className={linkClass}>
+          Posture Pal alternatives
+        </Link>{' '}
+        explains a camera check that does not need AirPods.
       </p>
 
       <ArticleFaqs items={LAPTOP_FAQS} />

@@ -18,6 +18,8 @@ import { SlouchTimerPage } from '../features/site/SlouchTimerPage';
 import { StandStretchPage } from '../features/site/StandStretchPage';
 import { IphonePosturePage } from '../features/site/IphonePosturePage';
 import { LaptopPosturePage } from '../features/site/LaptopPosturePage';
+import { PosturePalAlternativesPage } from '../features/site/PosturePalAlternativesPage';
+import { StandingDeskPosturePage } from '../features/site/StandingDeskPosturePage';
 import { MacWindowsPage } from '../features/site/MacWindowsPage';
 import { NotFoundPage } from '../features/site/NotFoundPage';
 import { PrivacyPolicyPage, TermsPage } from '../features/site/LegalPage';
@@ -60,9 +62,11 @@ export const router = createBrowserRouter([
   { path: '/learn/stand-up-and-stretch-reminders', element: <StandStretchPage /> },
   { path: '/learn/private-posture-reminder', element: <PrivatePosturePage /> },
   { path: '/learn/laptop-posture', element: <LaptopPosturePage /> },
+  { path: '/learn/standing-desk-posture', element: <StandingDeskPosturePage /> },
   { path: '/webcam-posture-checker', element: <WebcamPostureCheckerPage /> },
   { path: '/posture-reminder-mac-windows', element: <MacWindowsPage /> },
   { path: '/posture-checker-iphone', element: <IphonePosturePage /> },
+  { path: '/posture-pal-alternatives', element: <PosturePalAlternativesPage /> },
   // Guests and signed-in people share these routes. Sign-in is optional.
   {
     element: <AppDocumentGate />,

@@ -88,6 +88,15 @@ export function WebcamPostureCheckerPage() {
         <Link to="/learn/laptop-posture" className={`rounded font-semibold text-outline underline underline-offset-2 hover:text-white ${siteFocus}`}>
           laptop posture guide
         </Link>
+        . If you stand, the{' '}
+        <Link to="/learn/standing-desk-posture" className={`rounded font-semibold text-outline underline underline-offset-2 hover:text-white ${siteFocus}`}>
+          standing desk posture guide
+        </Link>{' '}
+        covers screen height, elbows near 90 degrees, and about 20 to 40 inches from the camera. People comparing a
+        headphone app can read{' '}
+        <Link to="/posture-pal-alternatives" className={`rounded font-semibold text-outline underline underline-offset-2 hover:text-white ${siteFocus}`}>
+          Posture Pal alternatives
+        </Link>
         .
       </p>
       <ul>

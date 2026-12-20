@@ -30,6 +30,12 @@ export const SITEMAP_ENTRIES: readonly SitemapEntry[] = [
     sources: ['src/features/site/IphonePosturePage.tsx', 'src/features/site/setupDiagrams.tsx', 'src/features/site/seo.ts'],
   },
   {
+    path: '/posture-pal-alternatives',
+    changefreq: 'monthly',
+    priority: '0.8',
+    sources: ['src/features/site/PosturePalAlternativesPage.tsx', 'src/features/site/setupDiagrams.tsx', 'src/features/site/seo.ts'],
+  },
+  {
     path: '/posture-reminder-mac-windows',
     changefreq: 'monthly',
     priority: '0.9',
@@ -78,6 +84,12 @@ export const SITEMAP_ENTRIES: readonly SitemapEntry[] = [
     changefreq: 'monthly',
     priority: '0.7',
     sources: ['src/features/site/LaptopPosturePage.tsx', 'src/features/site/seo.ts'],
+  },
+  {
+    path: '/learn/standing-desk-posture',
+    changefreq: 'monthly',
+    priority: '0.7',
+    sources: ['src/features/site/StandingDeskPosturePage.tsx', 'src/features/site/setupDiagrams.tsx', 'src/features/site/seo.ts'],
   },
   { path: '/privacy', changefreq: 'monthly', priority: '0.4', sources: ['src/features/site/LegalPage.tsx'] },
   { path: '/terms', changefreq: 'monthly', priority: '0.4', sources: ['src/features/site/LegalPage.tsx'] },

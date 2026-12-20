@@ -72,6 +72,13 @@ export const PAGE_ART = {
     alt: 'Illustration of a woman at a raised laptop, screen near eye level, with an external keyboard and a green outline.',
     caption: 'Raise the laptop screen, then type on a separate keyboard. The drawing is not a photo.',
   },
+  '/learn/standing-desk-posture': {
+    src: '/site/og/standing-desk-posture.png',
+    width: 1200,
+    height: 630,
+    alt: 'Illustration of a woman standing at a desk, screen top at eye level, with a webcam on the monitor and her feet flat.',
+    caption: 'Standing. Screen top at eye level, elbows near 90 degrees, about 20 to 40 inches from the camera.',
+  },
   '/webcam-posture-checker': {
     src: '/site/og/webcam-checker.png',
     width: 1200,
@@ -92,6 +99,13 @@ export const PAGE_ART = {
     height: 630,
     alt: 'Illustration of a woman beside a phone propped at eye level, with a green outline and the words Front camera.',
     caption: 'A drawing of the iPhone check. The camera picture stays on the phone.',
+  },
+  '/posture-pal-alternatives': {
+    src: '/site/og/posture-pal-alternatives.png',
+    width: 1200,
+    height: 630,
+    alt: 'Illustration of a woman standing at a desk with a phone at eye level, and the words No AirPods needed.',
+    caption: 'A camera check on Mac, Windows, or iPhone. No AirPods. Frames stay on your device.',
   },
 } as const satisfies Record<string, PageArt>;
 
