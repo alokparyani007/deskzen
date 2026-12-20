@@ -124,7 +124,7 @@ export default defineConfig(({ isSsrBuild }) => ({
           // Only real app screens use the shell. Public pages and unknown URLs hit the network (404.html for misses).
           navigateFallbackAllowlist: [APP_NAVIGATION_RE],
           navigateFallbackDenylist: [
-            /^\/(?:privacy|terms|login|webcam-posture-checker|posture-reminder-mac-windows|posture-checker-iphone)\/?(?:\?.*)?$/,
+            /^\/(?:privacy|terms|login|webcam-posture-checker|posture-reminder-mac-windows|posture-checker-iphone|posture-pal-alternatives)\/?(?:\?.*)?$/,
             /^\/learn(?:\/[^/]+)?\/?(?:\?.*)?$/,
             /^\/(?:robots\.txt|sitemap\.xml|favicon\.ico)$/,
           ],

@@ -59,7 +59,7 @@ describe('public routing, favicon, and robots', () => {
       expect(isKnownAppPath(path.split('?')[0] ?? path), path).toBe(true);
       expect(APP_NAVIGATION_RE.test(path), path).toBe(true);
     }
-    for (const path of ['/blog', '/webcam-posture-checker', '/posture-checker-iphone', '/learn/afternoon-slump', '/learn/laptop-posture', '/stretch', '/lives', '/']) {
+    for (const path of ['/blog', '/webcam-posture-checker', '/posture-checker-iphone', '/posture-pal-alternatives', '/learn/afternoon-slump', '/learn/laptop-posture', '/learn/standing-desk-posture', '/stretch', '/lives', '/']) {
       expect(isKnownAppPath(path), path).toBe(false);
       expect(APP_NAVIGATION_RE.test(path), path).toBe(false);
     }

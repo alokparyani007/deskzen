@@ -12,7 +12,7 @@ import { PAGE_META } from './seo';
 
 describe('public page to app navigation', () => {
   it('treats the prerendered site pages as public, including query strings', () => {
-    for (const path of ['/', '/privacy', '/terms', '/login', '/privacy/', '/login?from=/app', '/webcam-posture-checker', '/posture-reminder-mac-windows', '/posture-checker-iphone', '/learn/laptop-posture']) {
+    for (const path of ['/', '/privacy', '/terms', '/login', '/privacy/', '/login?from=/app', '/webcam-posture-checker', '/posture-reminder-mac-windows', '/posture-checker-iphone', '/posture-pal-alternatives', '/learn/laptop-posture', '/learn/standing-desk-posture']) {
       expect(isPublicPath(path)).toBe(true);
       expect(isAppPath(path)).toBe(false);
     }

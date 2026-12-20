@@ -15,9 +15,11 @@ const PUBLIC = [
   '/learn/stand-up-and-stretch-reminders',
   '/learn/private-posture-reminder',
   '/learn/laptop-posture',
+  '/learn/standing-desk-posture',
   '/webcam-posture-checker',
   '/posture-reminder-mac-windows',
   '/posture-checker-iphone',
+  '/posture-pal-alternatives',
 ];
 
 function watch(page: Page) {

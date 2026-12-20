@@ -7,7 +7,8 @@ import { MacWindowsPage } from './MacWindowsPage';
 import { NotFoundPage } from './NotFoundPage';
 import { WebcamPostureCheckerPage } from './WebcamPostureCheckerPage';
 import { IphonePosturePage } from './IphonePosturePage';
-import { CHECKER_FAQS, IPHONE_FAQS, MAC_FAQS, PAGE_META, jsonLd, pageUrl } from './seo';
+import { PosturePalAlternativesPage } from './PosturePalAlternativesPage';
+import { CHECKER_FAQS, IPHONE_FAQS, MAC_FAQS, PAGE_META, POSTURE_PAL_FAQS, jsonLd, pageUrl } from './seo';
 
 function render(node: ReturnType<typeof createElement>): string {
   return renderToString(createElement(MemoryRouter, null, node)).replace(/<!-- -->/g, '');
@@ -111,8 +112,48 @@ describe('keyword landing pages', () => {
     expect(renderPage('/posture-checker-iphone')).toContain('How to set up your iPhone');
   });
 
+  it('renders Posture Pal alternatives with a Check my posture call to action', () => {
+    const html = render(createElement(PosturePalAlternativesPage));
+    expect(html.match(/<h1[\s>]/g)?.length).toBe(1);
+    expect(html).toContain('Posture Pal alternatives');
+    expect(html).toContain('AirPods or compatible headphones');
+    expect(html).toContain('Mac, Windows, and iPhone');
+    expect(html).toContain('No AirPods');
+    expect(html).toContain('no sign-up');
+    expect(html).toContain('Frames stay on your device. Nothing is saved.');
+    expect(html).toContain('>Check my posture<');
+    expect(html).toContain('href="/set-my-zen?check=1"');
+    expect(html).not.toMatch(/href="\/set-my-zen\?check=1"[^>]*data-discover="true"|data-discover="true"[^>]*href="\/set-my-zen\?check=1"/);
+    expect(html).toContain('/site/setup/desk-stand.webp');
+    expect(html).toContain('/site/setup/phone-stand.avif');
+    expect(html).toContain('href="/learn/standing-desk-posture"');
+    expect(html).toContain('href="/webcam-posture-checker"');
+    expect(html).toContain('href="/posture-checker-iphone"');
+    expect(html).toContain('href="/learn/laptop-posture"');
+    expect(html).toContain('wellness tool, not a medical device');
+    expect(html).not.toContain('\u2014');
+    expect(html).not.toContain('\u2013');
+    expect(html.toLowerCase()).not.toMatch(/\b(cure|cures|fixes back pain|treats back pain|free trial)\b/);
+    expect(html.toLowerCase()).not.toContain('sales');
+    expect(html).not.toMatch(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
+    for (const { q, a } of POSTURE_PAL_FAQS) {
+      expect(html).toContain(q);
+      expect(html).toContain(a);
+    }
+    expect(PAGE_META['/posture-pal-alternatives'].title.length).toBeLessThanOrEqual(60);
+    expect(PAGE_META['/posture-pal-alternatives'].description.length).toBeLessThanOrEqual(160);
+    expect(PAGE_META['/posture-pal-alternatives'].ogTitle).toBe(PAGE_META['/posture-pal-alternatives'].title);
+    expect(pageUrl('/posture-pal-alternatives')).toBe('https://www.deskzenapp.com/posture-pal-alternatives');
+    const ld = JSON.stringify(jsonLd('/posture-pal-alternatives'));
+    expect(ld).toContain('"SoftwareApplication"');
+    expect(ld).toContain('"FAQPage"');
+    expect(ld).toContain('"BreadcrumbList"');
+    expect(ld).toContain('"price":"0"');
+    expect(renderPage('/posture-pal-alternatives')).toContain('Check my posture');
+  });
+
   it('publishes SoftwareApplication and FAQ structured data', () => {
-    for (const path of ['/webcam-posture-checker', '/posture-reminder-mac-windows', '/posture-checker-iphone'] as const) {
+    for (const path of ['/webcam-posture-checker', '/posture-reminder-mac-windows', '/posture-checker-iphone', '/posture-pal-alternatives'] as const) {
       const ld = JSON.stringify(jsonLd(path));
       expect(ld).toContain('"SoftwareApplication"');
       expect(ld).toContain('"FAQPage"');

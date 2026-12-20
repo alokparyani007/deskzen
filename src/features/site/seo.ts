@@ -23,9 +23,11 @@ export type PublicPath =
   | '/learn/stand-up-and-stretch-reminders'
   | '/learn/private-posture-reminder'
   | '/learn/laptop-posture'
+  | '/learn/standing-desk-posture'
   | '/webcam-posture-checker'
   | '/posture-reminder-mac-windows'
-  | '/posture-checker-iphone';
+  | '/posture-checker-iphone'
+  | '/posture-pal-alternatives';
 
 export type PageMeta = { title: string; description: string; ogTitle: string; ogDescription: string };
 
@@ -75,10 +77,10 @@ export const PAGE_META: Record<PublicPath, PageMeta> = {
   '/learn': {
     title: 'Learn | DeskZen Posture Guides',
     description:
-      'Desk posture guides on laptop posture, slouch detectors, stand-up reminders, webcam privacy, and the 3 PM slump.',
+      'Desk posture guides on standing desks, laptop posture, slouch detectors, stand-up reminders, webcam privacy, and the 3 PM slump.',
     ogTitle: 'Learn | DeskZen Posture Guides',
     ogDescription:
-      'Desk posture guides on laptop posture, slouch detectors, stand-up reminders, webcam privacy, and the 3 PM slump.',
+      'Desk posture guides on standing desks, laptop posture, slouch detectors, stand-up reminders, webcam privacy, and the 3 PM slump.',
   },
   '/learn/stop-slouching-at-your-desk': {
     title: 'How to Stop Slouching at Your Desk | DeskZen',
@@ -127,6 +129,14 @@ export const PAGE_META: Record<PublicPath, PageMeta> = {
     ogDescription:
       'Laptop posture and how to sit with a laptop: raise the screen, add a keyboard, and sit about an arm\'s length away. Tips for laptop neck.',
   },
+  '/learn/standing-desk-posture': {
+    title: 'Standing Desk Posture: How to Stand | DeskZen',
+    description:
+      'Standing desk posture: screen top at eye level, elbows near 90 degrees, and about 20 to 40 inches from the camera. Alternate sitting and standing.',
+    ogTitle: 'Standing Desk Posture: How to Stand | DeskZen',
+    ogDescription:
+      'Standing desk posture: screen top at eye level, elbows near 90 degrees, and about 20 to 40 inches from the camera. Alternate sitting and standing.',
+  },
   '/webcam-posture-checker': {
     title: 'Free Webcam Posture Checker | DeskZen',
     description:
@@ -150,6 +160,14 @@ export const PAGE_META: Record<PublicPath, PageMeta> = {
     ogTitle: 'Posture Checker for iPhone | DeskZen',
     ogDescription:
       'Posture checker for iPhone in Safari. A posture app with no download. The webcam posture check uses the front camera and stays on your phone.',
+  },
+  '/posture-pal-alternatives': {
+    title: 'Posture Pal Alternatives | DeskZen',
+    description:
+      'A Posture Pal alternative in your browser. Free posture checker for Mac, Windows, and iPhone. No AirPods, no sign-up. Frames stay on your device.',
+    ogTitle: 'Posture Pal Alternatives | DeskZen',
+    ogDescription:
+      'A Posture Pal alternative in your browser. Free posture checker for Mac, Windows, and iPhone. No AirPods, no sign-up. Frames stay on your device.',
   },
 };
 
@@ -261,6 +279,52 @@ export const IPHONE_FAQS: readonly { q: string; a: string }[] = [
   },
 ];
 
+export const STANDING_DESK_FAQS: readonly { q: string; a: string }[] = [
+  {
+    q: 'How should I stand at a standing desk?',
+    a: 'Keep the screen top at or slightly below eye level, elbows near 90 degrees, and your weight even on both feet. Stand about 20 to 40 inches from the camera. It is a setup, not a stiff pose.',
+  },
+  {
+    q: 'How far should I stand from the camera?',
+    a: 'About 20 to 40 inches, roughly an arm\'s length. DeskZen\'s standing distance check looks for that range. Sitting is about 20 to 32 inches.',
+  },
+  {
+    q: 'Should I stand all day?',
+    a: 'No. Alternate sitting and standing so you are not locked in one position. Many people do well changing position every 30 to 60 minutes. Standing all day is not the goal.',
+  },
+  {
+    q: 'Can I check standing desk posture without a download?',
+    a: 'Yes. DeskZen runs in the browser on a Mac or Windows computer with a webcam, and in iPhone Safari with the front camera. There is no sign-up. Frames stay on your device. Nothing is saved.',
+  },
+];
+
+export const POSTURE_PAL_FAQS: readonly { q: string; a: string }[] = [
+  {
+    q: 'What is a Posture Pal alternative that does not need AirPods?',
+    a: 'DeskZen is a free browser posture checker. It uses your webcam on a Mac or Windows computer, or the front camera on iPhone. It does not use AirPods or other headphones. There is no sign-up.',
+  },
+  {
+    q: 'How is DeskZen different from Posture Pal?',
+    a: 'Posture Pal uses AirPods or compatible headphones on Apple devices. DeskZen is a camera check in the browser. It works on Mac, Windows, and iPhone. Frames stay on your device. Nothing is saved.',
+  },
+  {
+    q: 'Does DeskZen work on Mac, Windows, and iPhone?',
+    a: 'Yes. On a Mac or Windows PC, a current browser and a webcam are enough. On an iPhone, open DeskZen in Safari and use the front camera. There is nothing to install.',
+  },
+  {
+    q: 'Do I need an account to check my posture?',
+    a: 'No. Choose Check my posture and you can score your setup with no sign-up. An account is optional later. Your camera stays on your device either way.',
+  },
+  {
+    q: 'Does DeskZen save photos or video?',
+    a: 'No. Frames stay on your device. Nothing is saved. The check runs in the browser. Photos and video are never uploaded.',
+  },
+  {
+    q: 'Is DeskZen a medical device?',
+    a: 'No. DeskZen is a wellness tool. It does not diagnose or treat anything. If something hurts, talk with a health professional.',
+  },
+];
+
 export const LAPTOP_FAQS: readonly { q: string; a: string }[] = [
   {
     q: 'How should I sit with a laptop?',
@@ -347,7 +411,8 @@ export const ARTICLE_SEO: Record<
   | '/learn/slouch-detector-vs-sit-up-timer'
   | '/learn/stand-up-and-stretch-reminders'
   | '/learn/private-posture-reminder'
-  | '/learn/laptop-posture',
+  | '/learn/laptop-posture'
+  | '/learn/standing-desk-posture',
   ArticleSeo
 > = {
   '/learn/stop-slouching-at-your-desk': {
@@ -389,6 +454,13 @@ export const ARTICLE_SEO: Record<
     published: '2026-12-16',
     modified: '2026-12-16',
     faqs: LAPTOP_FAQS,
+  },
+  '/learn/standing-desk-posture': {
+    headline: 'How to stand at a standing desk',
+    crumb: 'Standing desk posture',
+    published: '2026-12-20',
+    modified: '2026-12-20',
+    faqs: STANDING_DESK_FAQS,
   },
 };
 
@@ -492,6 +564,13 @@ export function jsonLd(path: PublicPath): Record<string, unknown> {
       browser: 'Requires Safari on iPhone and the front camera. No download.',
       features: ['Posture checker for iPhone', 'Front camera in Safari', 'Sitting or standing', 'One cue at a time', 'Score from 0 to 100', 'Camera stays on your phone'],
       crumb: 'Posture checker for iPhone',
+    },
+    '/posture-pal-alternatives': {
+      faqs: POSTURE_PAL_FAQS,
+      os: 'Web browser (Windows, macOS, iOS)',
+      browser: 'Requires a current browser and a webcam or phone camera. No AirPods and no download.',
+      features: ['Browser posture checker', 'Mac, Windows, and iPhone', 'No AirPods required', 'No sign-up', 'Frames stay on your device'],
+      crumb: 'Posture Pal alternatives',
     },
   };
   const landing = landingCopy[path];

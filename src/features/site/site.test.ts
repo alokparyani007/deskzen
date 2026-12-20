@@ -186,7 +186,7 @@ describe('search and AI crawler readiness', () => {
     expect(JSON.stringify(jsonLd('/learn/afternoon-slump'))).toContain('"Article"');
     expect(JSON.stringify(jsonLd('/learn'))).not.toContain('"Article"');
     expect(JSON.stringify(jsonLd('/learn'))).toContain('"BreadcrumbList"');
-    for (const path of ['/learn/slouch-detector-vs-sit-up-timer', '/learn/stand-up-and-stretch-reminders', '/learn/private-posture-reminder'] as const) {
+    for (const path of ['/learn/slouch-detector-vs-sit-up-timer', '/learn/stand-up-and-stretch-reminders', '/learn/private-posture-reminder', '/learn/standing-desk-posture'] as const) {
       const articleLd = JSON.stringify(jsonLd(path));
       expect(articleLd).toContain('"Article"');
       expect(articleLd).toContain('"FAQPage"');
@@ -256,6 +256,8 @@ describe('search and AI crawler readiness', () => {
     expect(committed).toContain('https://www.deskzenapp.com/learn/private-posture-reminder');
     expect(committed).toContain('https://www.deskzenapp.com/posture-checker-iphone');
     expect(committed).toContain('https://www.deskzenapp.com/learn/laptop-posture');
+    expect(committed).toContain('https://www.deskzenapp.com/learn/standing-desk-posture');
+    expect(committed).toContain('https://www.deskzenapp.com/posture-pal-alternatives');
     expect(committed).toContain('<lastmod>2026-12-16</lastmod>');
     expect(committed).not.toContain('<lastmod>2026-11-09</lastmod>');
     const homeHtml = readFileSync('index.html', 'utf8');

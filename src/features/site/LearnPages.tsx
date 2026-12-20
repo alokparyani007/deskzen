@@ -2,10 +2,10 @@ import { useEffect } from 'react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { SETUP_BLURB } from '../../lib/copy/setupTime';
-import { GUIDE_LINKS } from './guideLinks';
+import { GUIDE_LINKS, PRODUCT_GUIDE_PATHS } from './guideLinks';
 import { ProductFigure } from './GuidePage';
 import { PAGE_ART, artForPath } from './pageArt';
-import { SitePage, TryLink, ctaClass, siteFocus } from './SiteChrome';
+import { SitePage, TRY_PATH, TryLink, ctaClass, siteFocus } from './SiteChrome';
 import { ARTICLE_SEO, PAGE_META } from './seo';
 import type { PublicPath } from './seo';
 
@@ -109,12 +109,22 @@ export function Sources({ items }: { items: readonly { href: string; label: stri
   );
 }
 
-export function ArticleCta({ children }: { children: ReactNode }) {
+export function ArticleCta({
+  children,
+  label = 'Set my Zen',
+  href = TRY_PATH,
+}: {
+  children: ReactNode;
+  label?: string;
+  href?: string;
+}) {
   return (
     <div className="mt-10 rounded-3xl border border-outline/40 bg-print/[0.06] px-6 py-8 text-center shadow-[0_0_40px_rgb(5_150_105/0.25)] sm:px-8">
       <h2 className="text-2xl font-semibold tracking-tight text-white">Try DeskZen free</h2>
       <p className="mx-auto mt-3 max-w-xl text-outline/90">{children}</p>
-      <TryLink className={`${ctaClass} mt-6`}>Set my Zen</TryLink>
+      <TryLink className={`${ctaClass} mt-6`} href={href}>
+        {label}
+      </TryLink>
       <p className="mt-3 text-sm text-white/60">{SETUP_BLURB}</p>
       <p className="mt-1 text-sm text-white/70">
         <Link to="/login" className={`rounded font-semibold text-outline underline underline-offset-2 hover:text-white ${siteFocus}`}>
@@ -193,6 +203,11 @@ const LEARN_SUMMARIES: readonly { path: keyof typeof ARTICLE_SEO; summary: strin
     summary:
       'How to sit with a laptop when the screen and keyboard are stuck together. Raise the screen to eye level, add an external keyboard, sit about an arm\'s length away, and take breaks. It treats laptop neck as a setup problem, not a diagnosis.',
   },
+  {
+    path: '/learn/standing-desk-posture',
+    summary:
+      'How to stand at a standing desk: screen top at eye level, elbows near 90 degrees, a balanced stance, and about 20 to 40 inches from the camera. Alternate sitting and standing instead of locking into one shape.',
+  },
 ];
 
 export function LearnIndexPage() {
@@ -233,7 +248,7 @@ export function LearnIndexPage() {
             </Link>
             . They are for people who sit at a computer and want a kinder way to notice their posture. They cover desk
             setup, the afternoon slump, the difference between a slouch detector and a posture timer, stand-up and stretch
-            reminders, webcam privacy, and how to sit with a laptop. Read one when you need it. None of them asks you to hold a stiff pose all day.
+            reminders, webcam privacy, how to sit with a laptop, and how to stand at a standing desk. Read one when you need it. None of them asks you to hold a stiff pose all day.
           </p>
           <p>
             DeskZen is the free tool behind the guides. It is a posture reminder and break reminder app that runs in your
@@ -263,7 +278,11 @@ export function LearnIndexPage() {
             <Link to="/posture-reminder-mac-windows" className={linkClass}>
               posture reminder for Mac and Windows
             </Link>
-            . Each one ends at Set my Zen, which takes about 30 seconds.
+            . Each one opens a posture check with no sign-up. It takes about 30 seconds. The{' '}
+            <Link to="/posture-pal-alternatives" className={linkClass}>
+              Posture Pal alternatives
+            </Link>{' '}
+            page is there if you have been comparing a headphone app.
           </p>
           <p>DeskZen is a wellness tool, not a medical device. The guides may help you feel better at your desk. They do not diagnose or treat anything. If something hurts, talk with a health professional.</p>
         </div>
@@ -289,7 +308,7 @@ export function LearnIndexPage() {
           to set your Zen.
         </p>
         <ul className="mt-6 space-y-4">
-          {GUIDE_LINKS.filter((item) => item.href === '/webcam-posture-checker' || item.href === '/posture-reminder-mac-windows' || item.href === '/posture-checker-iphone').map((item) => (
+          {GUIDE_LINKS.filter((item) => (PRODUCT_GUIDE_PATHS as readonly string[]).includes(item.href)).map((item) => (
             <li key={item.href}>
               <Link
                 to={item.href}

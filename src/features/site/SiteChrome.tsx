@@ -18,10 +18,18 @@ export const OPEN_LABEL = 'Open DeskZen';
 
 const headerCtaClass = `inline-flex min-h-11 items-center whitespace-nowrap rounded-xl bg-brand px-3.5 py-2 text-sm font-semibold text-white shadow-[0_0_20px_rgb(5_150_105/0.45)] ring-1 ring-outline/40 hover:bg-callout sm:px-4 ${siteFocus}`;
 
-export function TryLink({ className = ctaClass, children = TRY_LABEL }: { className?: string; children?: ReactNode }) {
+export function TryLink({
+  className = ctaClass,
+  children = TRY_LABEL,
+  href = TRY_PATH,
+}: {
+  className?: string;
+  children?: ReactNode;
+  href?: string;
+}) {
   return (
     <a
-      href={TRY_PATH}
+      href={href}
       className={className}
       onClick={() => {
         trackUsage('try_now_click');

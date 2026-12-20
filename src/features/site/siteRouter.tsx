@@ -9,6 +9,8 @@ import { SlouchTimerPage } from './SlouchTimerPage';
 import { StandStretchPage } from './StandStretchPage';
 import { IphonePosturePage } from './IphonePosturePage';
 import { LaptopPosturePage } from './LaptopPosturePage';
+import { PosturePalAlternativesPage } from './PosturePalAlternativesPage';
+import { StandingDeskPosturePage } from './StandingDeskPosturePage';
 import { MacWindowsPage } from './MacWindowsPage';
 import { NotFoundPage } from './NotFoundPage';
 import { PrivacyPolicyPage, TermsPage } from './LegalPage';
@@ -30,9 +32,11 @@ const publicRoutes = [
   { path: '/learn/stand-up-and-stretch-reminders', element: <StandStretchPage /> },
   { path: '/learn/private-posture-reminder', element: <PrivatePosturePage /> },
   { path: '/learn/laptop-posture', element: <LaptopPosturePage /> },
+  { path: '/learn/standing-desk-posture', element: <StandingDeskPosturePage /> },
   { path: '/webcam-posture-checker', element: <WebcamPostureCheckerPage /> },
   { path: '/posture-reminder-mac-windows', element: <MacWindowsPage /> },
   { path: '/posture-checker-iphone', element: <IphonePosturePage /> },
+  { path: '/posture-pal-alternatives', element: <PosturePalAlternativesPage /> },
 ];
 
 /** App URLs that landed in the marketing bundle need app.html. Anything else is a real miss. */
